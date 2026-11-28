@@ -4,7 +4,7 @@
     { "step": 1, "name": "kebab-case-slug", "status": "pending", "summary": null }
   ],
   "execution": {
-    "developer_model": "sonnet",
+    "developer_model": "opus",
     "reviewer_model": "opus",
     "committer_model": "haiku",
     "push": true

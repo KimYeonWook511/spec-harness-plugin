@@ -35,15 +35,15 @@ docs: <spec명> 명세를 기록한다
 
 | 질문 (header) | 옵션 (label) | 기본 권장 |
 | --- | --- | --- |
-| Developer | `sonnet (Recommended)` / `opus` / `haiku` | sonnet |
-| Reviewer | `opus (Recommended)` / `sonnet` / `haiku` | opus |
-| Commit | `haiku (Recommended)` / `sonnet` / `opus` | haiku |
+| Developer | `opus (Recommended)` / `sonnet` / `haiku` / `fable` | opus |
+| Reviewer | `opus (Recommended)` / `sonnet` / `haiku` / `fable` | opus |
+| Commit | `haiku (Recommended)` / `sonnet` / `opus` / `fable` | haiku |
 
 옵션값 변환 규칙:
 
 - label에서 첫 공백 또는 ` (` 이전 토큰을 추출해 모델 값으로 사용한다. 예: `"sonnet (Recommended)"` → `sonnet`.
-- 사용자가 "Other"를 선택하고 자유 입력하면 입력 문자열을 그대로 모델 값으로 전달한다. alias(`opus`/`sonnet`/`haiku`)와 full name 형태를 모두 받는다.
-- 옵션을 묻지 않고 기본값으로 진행하라는 명시 지시가 있으면 Developer=sonnet / Reviewer=opus / Commit=haiku를 사용한다.
+- 사용자가 "Other"를 선택하고 자유 입력하면 입력 문자열을 그대로 모델 값으로 전달한다. alias(`opus`/`sonnet`/`haiku`/`fable`)와 full name 형태를 모두 받는다.
+- 옵션을 묻지 않고 기본값으로 진행하라는 명시 지시가 있으면 Developer=opus / Reviewer=opus / Commit=haiku를 사용한다.
 
 수집된 값은 phase index의 `execution` 필드에 1회 기록되어 추적 가능해진다. 재실행 시에는 기존 값이 보존된다. 자세한 스키마는 `<SKILL_DIR>/references/phase-files.md`를 참고한다.
 

@@ -63,7 +63,7 @@ spec 문서가 이번 작업의 구체 결정, 루트 문서가 전역 원칙이
     { "step": 2, "name": "repository",   "status": "pending", "summary": null }
   ],
   "execution": {
-    "developer_model": "sonnet",
+    "developer_model": "opus",
     "reviewer_model": "opus",
     "committer_model": "haiku",
     "push": true

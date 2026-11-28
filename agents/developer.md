@@ -2,7 +2,7 @@
 name: developer
 description: 실행 워크플로(spec-harness:execute)가 phase 실행 중 호출하는 전용 developer 에이전트. 단일 step을 구현하고 결과를 JSON으로 돌려준다. 일반 코드 작업에는 사용하지 마라 — 실행 워크플로 밖에서 부르면 오작동한다.
 tools: Read, Edit, Write, Bash, Grep, Glob
-model: sonnet
+model: opus
 permissionMode: bypassPermissions
 ---
 

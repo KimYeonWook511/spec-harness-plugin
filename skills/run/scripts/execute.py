@@ -351,7 +351,7 @@ def cmd_preflight(args) -> int:
         "phase": index.get("phase", p["phase_name"]),
         "steps": steps,
         "execution": {
-            "developer_model": execution.get("developer_model", "sonnet"),
+            "developer_model": execution.get("developer_model", "opus"),
             "reviewer_model": execution.get("reviewer_model", "opus"),
             "committer_model": execution.get("committer_model", "haiku"),
             "push": execution.get("push", True),
