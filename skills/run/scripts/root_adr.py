@@ -19,6 +19,8 @@ import git_ops
 TEMPLATES = Path(__file__).resolve().parent.parent / "templates" / "root-adr"
 CONFIG = ".log4brains.yml"
 RELATIONS = "adr-relations.json"
+# 전체 검사가 새 ADR의 초안을 두는 폴더. 작업 폴더 아래다.
+DRAFTS = "adr"
 # log4brains는 이 셋을 뺀 ADR 폴더의 .md를 모두 ADR로 센다.
 NOT_ADR = {"README.md", "index.md", "template.md"}
 SECTIONS = ("## Context", "## Decision", "## Consequences")
@@ -264,7 +266,8 @@ def check(root: Path, d: Path, spec_dir: Path, gate: bool = False) -> list[str]:
         return ["전체 검사의 기록으로 Root Sync를 닫을 수 없다. adr-start부터 한다"]
 
     targets = targets_of(before, data.get("only", []) if lint else [])
-    out = [f"{n}: 읽지 않았다" for n in sorted({a["file"] for a in targets} - set(data.get("read", [])))]
+    out = [f"{f.name}: 정식 ADR로 옮기지 않은 초안이다" for f in sorted((path.parent / DRAFTS).glob("*.md")) if lint]
+    out += [f"{n}: 읽지 않았다" for n in sorted({a["file"] for a in targets} - set(data.get("read", [])))]
 
     changed: dict[str, set] = {}
     for i, f in enumerate(data.get("findings", []), start=1):

@@ -10,7 +10,7 @@ description: 루트 ADR 전체(또는 일부)가 지금 코드와 맞는지 검�
 - **`<SKILL_DIR>`** — 이 skill의 base directory 절대경로.
 - **`<RUN_DIR>`** — `<SKILL_DIR>/../run`.
 - **`<EXEC>`** — `<RUN_DIR>/scripts/execute.py`.
-- **`<A>`** — 이 저장소의 `.spec-harness/run/adr-lint`. 커밋하지 않는다.
+- **`<A>`** — 작업 폴더 `<run_root>/../adr-lint/<YYYYMMDD>`. `<run_root>`는 설정값이고 없으면 `docs/spec-harness/specs`다. 같은 이름이 `<A>/..`나 그 `_archive`에 있으면 뒤에 `-2`를 붙인다.
 
 ## 1. 범위를 정한다
 
@@ -18,14 +18,14 @@ description: 루트 ADR 전체(또는 일부)가 지금 코드와 맞는지 검�
 
 ## 2. 작업 공간을 만든다
 
-`<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 1~2를 따른다. slug는 `adr-lint`이고 spec 폴더는 만들지 않는다.
+`<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 1~2를 따른다. slug는 `adr-lint-<YYYYMMDD>`이고 spec 폴더 대신 `<A>`를 쓴다.
 
 ```bash
 python3 "<EXEC>" adr-setup
 python3 "<EXEC>" adr-start <A> --base origin/<base> --lint --only '<파일 이름 패턴>' ...
 ```
 
-전체를 보면 `--only`를 뺀다. `adr-setup`이 `problems`를 주면 사용자에게 알리고, 확인받은 것만 고친 뒤 다시 한다.
+전체를 보면 `--only`를 뺀다. `adr-setup`이 `created`를 주면 그 파일만 먼저 커밋하고, `problems`를 주면 사용자에게 알리고 확인받은 것만 고친 뒤 다시 한다.
 
 ## 3. 찾고 따로 확인한다
 
@@ -48,16 +48,23 @@ ADR마다 원문 인용, 코드 위치, 바뀐 때와 이유를 보이고 하나
 | 결정을 바꿨는데 ADR이 없다 | 사용자가 확인한 이유로 새 ADR을 써서 대체한다 |
 | 지켜지고 있다, 코드가 잘못됐다 | ADR을 고치지 않는다 |
 
-## 6. 반영하고 검사한다
+## 6. 초안을 쓴다
 
-`root-sync.md`의 "ADR 반영" 4~6과 같이 `<A>/adr-relations.json`에 적고 반영한다.
+`root-sync.md`의 "ADR 반영" 4~6을 따른다. 다른 점:
 
-```bash
-python3 "<EXEC>" adr-check <A>
-```
+- 새 ADR을 `<A>/adr/YYYYMMDD-<slug>.md`에 쓰고 `by`에 그 파일 이름을 적는다. PR 번호를 넣지 않는다.
+- 옛 ADR은 아직 고치지 않는다.
 
-통과할 때까지 반영을 고친다.
+초안을 사용자에게 보이고 `rewritten`은 원문과 고친 글을 나란히 보인다. 확인받으면 `<A>`를 커밋한다.
 
-## 7. PR
+## 7. PR을 열고 정식 ADR로 옮긴다
 
-PR을 올릴지 사용자에게 묻는다. 본문에는 대체한 ADR마다 바뀐 때와 이유를 적는다.
+PR을 올릴지 사용자에게 묻는다. 올리면 push하고 draft PR로 연다(`gh pr create --draft`). 저장소가 draft PR을 받지 않으면 보통 PR로 연다. 본문에는 대체한 ADR마다 바뀐 때와 이유를 적는다.
+
+이어서 정식 ADR로 옮긴다. 글을 고쳐야 할 때만 묻는다.
+
+1. 초안을 `<adr_dir>`로 옮긴다(`git mv`). 파일 이름은 `<adr_dir>/README.md`의 마지막 절을 따르고 PR 번호는 방금 연 PR의 것이다.
+2. `by`와, 초안을 가리키던 ADR의 링크를 새 파일 이름으로 바꾼다.
+3. 대체한 옛 ADR의 Status를 바꾼다.
+4. `python3 "<EXEC>" adr-check <A>`를 통과할 때까지 고친다. 확인받은 글을 고쳐야 하면 고친 글을 사용자에게 보이고 확인받는다.
+5. 바꾼 것을 `git add`하고, `<A>`를 `<A>/../_archive/pr-<PR번호>-<A의 폴더 이름>/`으로 옮겨(`git mv`) 커밋·push하고 draft를 푼다(`gh pr ready`).
