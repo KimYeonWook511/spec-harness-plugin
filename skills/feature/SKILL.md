@@ -132,7 +132,7 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 
 `<RUN_DIR>/references/stages/specify.md`를 따른다. 다른 점:
 
-- 작업 공간(worktree) slug는 `F<번호>-<slug>`, spec 폴더는 `<F>`다. checklist는 `python3 "<EXEC>" init-checklist <F> --workflow feature`로 만든다.
+- 작업 공간(worktree) slug는 `F<번호>-<slug>`, spec 폴더는 `<F>`다. checklist는 `python3 "<EXEC>" init-checklist <F> --workflow feature`로 만든다. ADR 폴더와 형식은 이때 만들어지고 검사된다.
 - `spec.md`는 `<SKILL_DIR>/templates/spec.md`로 쓴다.
 - 엔티티 상태가 걸리면 `domain/<entity>.md` **초안**도 이 단계에서 쓴다(템플릿 `entity.md`). 위험영역이라 Spec Review가 봐야 한다.
 - 작성 전에 기존 결정과 부딪히는지 확인할 루트 문서는 `adr/`, `domain/`, `glossary.md`, 의존 기능의 동결본이다.
@@ -155,7 +155,7 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 
 ### 6. Domain
 
-Spec Review에서 고친 내용을 반영해 `domain/<entity>.md`를 확정한다. 이번 기능의 용어를 `glossary.md`에 `| 용어 | 코드 식별자 | 뜻 | 쓰지 않는 말 |`로 더하고, 여러 플랫폼에 걸친 결정만 `adr/`에 적는다. 끝나면 checklist의 Domain을 `completed`로 둔다.
+Spec Review에서 고친 내용을 반영해 `domain/<entity>.md`를 확정한다. 이번 기능의 용어를 `glossary.md`에 `| 용어 | 코드 식별자 | 뜻 | 쓰지 않는 말 |`로 더하고, 여러 플랫폼에 걸친 결정만 `adr/`에 그 폴더의 `README.md`대로 적는다. 끝나면 checklist의 Domain을 `completed`로 둔다.
 
 ### 7. Contract
 

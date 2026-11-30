@@ -55,6 +55,7 @@ description: 이 저장소에서 "harness로 spec 실행", "하네스로 이 pha
 | Execution(8) | step 3회 시도 한도 | 한 step의 시도가 3회를 넘지 않는다(형식 오류·AC 미통과·재검토 요청을 합쳐 센다) | `execute.js`가 판정하고 막는다 |
 | Execution(8) | 중단된 step 재실행 | 그 step의 status가 `pending`이다 | `execute.js`가 판정하고 막는다 |
 | Root Sync(10) | 리뷰 완료 | Stage 9가 `completed`다. 리뷰 코멘트가 없다는 것은 완료를 뜻하지 않는다 | 사용자가 답해야 넘어간다 |
+| Root Sync(10) | 옛 ADR 검사 | 유효한 ADR을 모두 읽었다고 적혔고, 대체 표시가 기록과 맞고, 살아 있는 결정이 새 ADR에 있고, 옛 ADR의 본문이 그대로다 | `set-stage`가 `adr-check`로 판정하고 막는다. 무엇이 바뀌었고 무엇이 살아 있는지와 읽었다는 기록은 모델 판단이다 |
 | Root Sync(10) | 이른 머지 검사 | Root Sync가 `completed`이고 `_archive`로 옮긴 spec 문서가 HEAD에 커밋됐다 | `merge-hook`이 checklist와 git으로 판정한다. 거절할지 확인만 할지는 저장소 설정 `merge.agent`가 정한다 |
 
 표에 나온 이름:
@@ -126,7 +127,7 @@ developer→reviewer→committer→recorder 서브에이전트를 돌린 뒤 fin
 - `execute.py` 실행 전 반드시 사용자에게 진행 의사를 확인하고, 사용자가 진행을 승인한 뒤에만 실행한다(가벼운 확인 — 별도 Plan Mode·`ExitPlanMode` 절차는 거치지 않는다). 이 게이트는 스크립트가 막지 않으므로 메인 에이전트가 지킨다.
 - Stage 8(Execution)에서 연 PR은 **Root Sync(10)가 끝나기 전에 머지하지 않는다.** 먼저 머지되면 루트 문서 갱신과 `_archive`로 옮긴 결과가 날아간다.
 - Stage 8(Execution)에서 PR을 연 뒤 메인 에이전트는 멈추고 사용자의 PR Review(9) 검토 완료 신호를 기다린다. PR Review 완료가 확인되기 전에는 Root Sync(10)를 시작하지 않는다(완료 기준 → `references/stages/pr-review.md`).
-- Stage 10(Root Sync)는 두 가지를 한다. (1) 루트 문서 갱신 — ADR=append, 스냅샷(architecture/db-schema/api-spec)=overwrite로 동작이 다르다. (2) `_archive`로 옮기기 — 실행 이력을 `execution-history.json`으로 내보낸 뒤, Stage 8에서 커밋해 둔 spec 문서와 함께 `<SPEC_ROOT>/_archive/pr-<번호>-<spec명>/`로 옮겨 같은 PR에 커밋한다. 한 지시로 뭉치지 않는다(옮길 목록 → `references/stages/root-sync.md`).
+- Stage 10(Root Sync)는 두 가지를 한다. (1) 루트 문서 갱신 — ADR=새 결정 추가와 옛 ADR의 대체 표시, 스냅샷(architecture/db-schema/api-spec)=overwrite로 동작이 다르다. (2) `_archive`로 옮기기 — 실행 이력을 `execution-history.json`으로 내보낸 뒤, Stage 8에서 커밋해 둔 spec 문서와 함께 `<SPEC_ROOT>/_archive/pr-<번호>-<spec명>/`로 옮겨 같은 PR에 커밋한다. 한 지시로 뭉치지 않는다(옮길 목록 → `references/stages/root-sync.md`).
 
 ---
 

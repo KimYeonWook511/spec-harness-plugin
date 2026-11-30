@@ -23,6 +23,10 @@ JavaScript workflow(spec-harness:execute)로 옮겨갔고, execute.py는 **workf
   close-review    stages.json에 정의된 검사 단계를 확인하고 닫음 + fingerprint 기록
   freeze          기능 spec 동결 조건 확인, --tag면 버전 태그 생성
   import-feature  docs 저장소의 동결 태그에서 기능 spec을 upstream/으로 가져옴 (implement)
+  adr-setup       빠진 루트 ADR 설정을 만들고 형식을 검사 (init-checklist도 한다)
+  adr-list        유효한 루트 ADR의 파일과 제목
+  adr-start       Root Sync의 옛 ADR 검사를 시작 (기준 브랜치와 읽을 목록을 정함)
+  adr-check       옛 ADR 검사와 대체 표시가 맞는지 판정
   set-docs-repo   docs 저장소의 로컬 경로를 메인 체크아웃의 .spec-harness/local.json에 기록 (implement)
 
 설계 원칙:
@@ -48,6 +52,7 @@ if str(SCRIPT_DIR) not in sys.path:
 import acceptance_check
 import git_ops
 import instance_config
+import root_adr
 import step_context
 
 
@@ -555,6 +560,13 @@ def cmd_init_checklist(args) -> int:
     if stage_set is None:
         emit({"ok": False, "error": f"workflow '{args.workflow}'는 정의되지 않았다(stages.json)."})
         return 1
+    try:
+        adr = root_adr.setup(git_toplevel(spec_dir) or git_toplevel(Path.cwd()) or Path.cwd(), args.workflow)
+    except root_adr.AdrError as exc:
+        adr = {"problems": [str(exc)]}
+    if adr["problems"]:
+        emit({"ok": False, "error": "루트 ADR 설정이 맞지 않아 시작하지 않는다.", "adr_setup": adr})
+        return 1
     items = [
         {"order": i, "group": s.get("group", ""), "title": s["title"], "status": "pending"}
         for i, s in enumerate(stage_set["stages"], start=1)
@@ -562,7 +574,7 @@ def cmd_init_checklist(args) -> int:
     spec_dir.mkdir(parents=True, exist_ok=True)
     write_json(path, {"workflow": args.workflow, "status": "drafting", "items": items})
     notes = instance_config.load_config(git_toplevel(spec_dir) or Path.cwd())["_notes"]
-    emit({"ok": True, "path": str(path), "created": True, "stages": len(items),
+    emit({"ok": True, "path": str(path), "created": True, "stages": len(items), "adr_setup": adr,
           **({"config_notes": notes} if notes else {})})
     return 0
 
@@ -595,11 +607,67 @@ def cmd_set_stage(args) -> int:
         emit({"ok": False, "error": f"set-stage로 갱신할 수 있는 Stage는 {sorted(allowed)}뿐이다. "
               f"'{args.stage}'는 진행하며 작성·갱신하는 단계다."})
         return 1
+    if args.stage == "Root Sync" and args.status == "completed":
+        result = adr_check(checklist_dir, gate=True)
+        if result["problems"]:
+            emit({"ok": False, "error": "옛 ADR 검사를 통과하지 못해 Root Sync를 닫지 않는다.", **result})
+            return 1
     if not update_workflow_item(checklist_dir, args.stage, args.status):
         emit(not_found)
         return 1
     emit({"ok": True, "stage": args.stage, "status": args.status})
     return 0
+
+
+def adr_check(spec_dir: Path, gate: bool = False) -> dict:
+    root = git_toplevel(spec_dir) or Path.cwd()
+    try:
+        d = root_adr.adr_dir(root)
+        problems = root_adr.check(root, d, spec_dir, gate)
+        viewer = root_adr.viewer_problems(root, d) if not problems else []
+    except root_adr.AdrError as exc:
+        return {"problems": [str(exc)]}
+    return {"problems": problems + (viewer or []),
+            **({"viewer": "log4brains가 없어 빌드 결과는 확인하지 못했다"} if viewer is None else {})}
+
+
+def cmd_adr_setup(args) -> int:
+    try:
+        result = root_adr.setup(git_toplevel(Path.cwd()) or Path.cwd(), args.workflow)
+    except root_adr.AdrError as exc:
+        result = {"problems": [str(exc)]}
+    emit({"ok": not result["problems"], **result})
+    return 1 if result["problems"] else 0
+
+
+def cmd_adr_list(args) -> int:
+    try:
+        adrs = root_adr.active(root_adr.working_adrs(root_adr.adr_dir(git_toplevel(Path.cwd()) or Path.cwd())))
+    except root_adr.AdrError as exc:
+        emit({"ok": False, "error": str(exc)})
+        return 1
+    emit({"ok": True, "count": len(adrs), "adrs": adrs})
+    return 0
+
+
+def cmd_adr_start(args) -> int:
+    spec_dir = Path(args.spec_dir).resolve()
+    root = git_toplevel(spec_dir) or git_toplevel(Path.cwd()) or Path.cwd()
+    if args.only and not args.lint:
+        emit({"ok": False, "error": "--only는 --lint과 함께만 쓴다."})
+        return 1
+    try:
+        emit({"ok": True, **root_adr.start(root, root_adr.adr_dir(root), spec_dir, args.base, args.lint, args.only)})
+    except root_adr.AdrError as exc:
+        emit({"ok": False, "error": str(exc)})
+        return 1
+    return 0
+
+
+def cmd_adr_check(args) -> int:
+    result = adr_check(Path(args.spec_dir).resolve())
+    emit({"ok": not result["problems"], **result})
+    return 1 if result["problems"] else 0
 
 
 def cmd_finalize(args) -> int:
@@ -1405,6 +1473,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_import.add_argument("spec_dir", help="구현 spec 디렉터리")
     p_import.add_argument("--version", required=True, help="예: F01-v1.1")
     p_import.set_defaults(func=cmd_import_feature)
+
+    p_adr = sub.add_parser("adr-setup", help="빠진 루트 ADR 설정을 만들고 형식을 검사")
+    p_adr.add_argument("--workflow", default="harness", help="stages.json의 workflow 이름")
+    p_adr.set_defaults(func=cmd_adr_setup)
+
+    p_adr = sub.add_parser("adr-list", help="유효한 루트 ADR의 파일과 제목")
+    p_adr.set_defaults(func=cmd_adr_list)
+
+    p_adr = sub.add_parser("adr-start", help="옛 ADR 검사를 시작(adr-relations.json을 새로 만듦)")
+    p_adr.add_argument("spec_dir", help="spec 디렉터리")
+    p_adr.add_argument("--base", required=True, help="PR이 향하는 브랜치. 예: origin/main")
+    p_adr.add_argument("--lint", action="store_true", help="adr-lint skill의 전체 검사")
+    p_adr.add_argument("--only", nargs="+", default=[], help="볼 ADR의 파일 이름 패턴(--lint)")
+    p_adr.set_defaults(func=cmd_adr_start)
+
+    p_adr = sub.add_parser("adr-check", help="옛 ADR 검사와 대체 표시가 맞는지 판정")
+    p_adr.add_argument("spec_dir", help="spec 디렉터리")
+    p_adr.set_defaults(func=cmd_adr_check)
 
     p_setrepo = sub.add_parser("set-docs-repo", help="docs 저장소의 로컬 경로를 .spec-harness/local.json에 기록")
     p_setrepo.add_argument("path", help="docs 저장소의 로컬 체크아웃 경로")

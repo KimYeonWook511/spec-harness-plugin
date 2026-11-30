@@ -16,6 +16,7 @@
 | 여러 저장소(서버·앱)가 한 제품을 만든다: docs 저장소에서 기능 spec 확정·동결 | [`/spec-harness:feature`](skills/feature/SKILL.md) |
 | 위의 구현 저장소에서 동결된 기능 spec을 가져와 구현 | [`/spec-harness:implement`](skills/implement/SKILL.md) |
 | 끝난 작업의 실행 기록에서 반복되는 실패 찾기 | [`/spec-harness:retro`](skills/retro/SKILL.md) |
+| 루트 ADR 전체가 지금 코드와 맞는지 검사하고 낡은 것 고치기 | [`/spec-harness:adr-lint`](skills/adr-lint/SKILL.md) |
 | 흐름과 내가 개입할 지점 안내 | [`/spec-harness:guide`](skills/guide/SKILL.md) |
 
 ---
@@ -215,6 +216,20 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 | `workspace` | `mode`(`worktree` 기본 · `branch`), `base_ref`(기본은 저장소 기본 브랜치), `branch_pattern`·`worktree_pattern`(`<type>`·`<name>` 치환), `types`(허용할 작업 종류) |
 | `merge.agent` | Root Sync 전에 에이전트가 머지하려 할 때: `ask`(기본) · `root_sync`(막음) · `deny`(모든 머지 막음) |
 
+### 루트 ADR
+
+작업을 시작할 때 `init-checklist`가 아래에서 빠진 것을 만들고, 이미 있는 파일은 고치지 않는다. 형식이 맞지 않으면 시작하지 않는다. 따로 하려면 `execute.py adr-setup`이다.
+
+| 파일 | 내용 |
+| --- | --- |
+| `.log4brains.yml` | ADR 폴더(`adrFolder`). 기본은 `docs/adr`, docs 저장소는 `adr` |
+| `<ADR 폴더>/README.md` | 쓰는 규칙. 대체를 적는 법은 플러그인이 검사하고, 파일 이름처럼 저장소가 정하는 것은 마지막 절에 적는다 |
+| `<ADR 폴더>/template.md` | ADR 하나의 틀 |
+| `<ADR 폴더>/index.md` | log4brains 첫 화면. 목록은 적지 않는다 |
+| `.gitignore` | `.log4brains/` |
+
+log4brains는 없어도 되며, 있으면(`npm install -g log4brains`) Root Sync가 빌드 결과의 상태까지 확인한다. `README.md`·`index.md`·`template.md` 말고 ADR이 아닌 `.md`는 ADR 폴더에 두지 않는다.
+
 ### `.spec-harness/local.json` — 머신마다 다름, 커밋하지 않음
 
 docs 저장소의 로컬 경로처럼 머신마다 다른 값을 둔다. worktree에서 실행해도 메인 체크아웃의 것 하나를 읽는다.
@@ -249,7 +264,7 @@ docs 저장소는 `/.spec-harness/run/`과 `features/*/workflow-checklist.json`�
 
 | 경로 | 내용 |
 | --- | --- |
-| `skills/` | run · feature · implement · retro · guide |
+| `skills/` | run · feature · implement · adr-lint · retro · guide |
 | `workflows/execute.js` | 실행 워크플로 |
 | `agents/` | 검사관 6 (`analyzer-*`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
 | `methodologies/` | 켜서 쓰는 방법론 (`ddd`, `bdd`) |

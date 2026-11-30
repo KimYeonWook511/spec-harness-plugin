@@ -82,7 +82,7 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 ### 1. Import
 
 1. `<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 1~2를 따라 작업 공간(worktree)을 만든다.
-2. `python3 "<EXEC>" init-checklist <S> --workflow implement`. 출력에 `config_notes`가 있으면 사용자에게 알린다.
+2. `python3 "<EXEC>" init-checklist <S> --workflow implement`. 출력은 `<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 3과 같이 다룬다.
 3. 사용자에게 가져올 버전을 확인하고 `python3 "<EXEC>" import-feature <S> --version F01-v1`
 4. docs 저장소의 `CHANGELOG.md`에서 이 버전 항목을 읽어, 무엇이 바뀌었는지 사용자에게 알린다. 끝나면 Import를 `completed`로 둔다.
 

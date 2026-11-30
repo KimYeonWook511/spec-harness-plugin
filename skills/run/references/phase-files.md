@@ -28,6 +28,7 @@ SKILL.md의 흐름을 이해한 뒤, 구체 스펙이 필요할 때 이 문서�
 ├── interview.md                    # 인터뷰 기록 (Specify가 작업 공간을 만들 때 옮겨온 것)
 ├── research.md                     # (선택) 기술 선택 조사 — 새 의존성·미해결 선택 시만
 ├── workflow-checklist.json         # spec 레벨: Stage 진행 추적 + 실행 전 게이트(preflight가 검사)
+├── adr-relations.json              # Root Sync의 옛 ADR 검사 기록
 ├── execution-history.json          # Root Sync 직전 export-history가 만드는 실행 이력 (회고 재료)
 └── phases/
     ├── index.json                  # spec 레벨: phase 목록과 각 phase status
@@ -363,6 +364,7 @@ reviewer는 이 파일의 최신 attempt를 읽어 developer의 자기보고와 
 | spec 문서 (spec·plan·architecture·data-model·db-schema·api-spec·adr·scenarios) | developer/사람 | reviewer·Root Sync |
 | `stepN-ac-output.json` | verify-ac(attempt마다 append) | reviewer(자기보고 대조) · export-history |
 | `execution-history.json` | export-history(Root Sync 직전) | retro |
+| `adr-relations.json` | adr-start(틀) · 메인(Root Sync) | adr-check · set-stage |
 | `logs/<role>.log` | 로깅 hook | 사람(사후 분석·디버깅) |
 
 - developer/recorder/committer/finalizer는 자기 영역 밖의 파일을 건드리지 않는다.
