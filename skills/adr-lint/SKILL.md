@@ -50,7 +50,7 @@ ADR마다 원문 인용, 코드 위치, 바뀐 때와 이유를 보이고 하나
 
 ## 6. 반영하고 검사한다
 
-`root-sync.md`의 "ADR 반영" 4~5와 같이 `<A>/adr-relations.json`에 적고 반영한다.
+`root-sync.md`의 "ADR 반영" 4~6과 같이 `<A>/adr-relations.json`에 적고 반영한다.
 
 ```bash
 python3 "<EXEC>" adr-check <A>

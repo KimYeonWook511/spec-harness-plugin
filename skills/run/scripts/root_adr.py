@@ -227,21 +227,24 @@ def decision_blocks(body: str) -> list[str]:
     return [_squash("\n".join(b)) for b in blocks if b]
 
 
-def _decision_problems(name: str, old_body: str, new_body: str, decisions: list) -> list[str]:
-    """Decision의 문단을 모두 판정했고, 살아 있는 결정이 새 ADR의 Decision에 있는지 본다."""
-    old, new, out, quotes = _squash(decision(old_body)), _squash(decision(new_body)), [], []
+def _decision_problems(name: str, old_text: str, new_body: str, decisions: list) -> list[str]:
+    """Decision의 문단을 모두 판정했고, 살아 있는 결정이 새 ADR의 Decision에 있는지 본다.
+
+    살아 있는 결정은 옛 ADR의 Decision 밖에도 있을 수 있다.
+    """
+    old, new, out, quotes = _squash(old_text), _squash(decision(new_body)), [], []
     for e in decisions:
         q, state = _squash(e.get("quote")), e.get("state")
         quotes.append(q)
         if not q or q not in old:
-            out.append(f"{name}: decisions의 인용이 Decision에 없다: {q[:40]}")
+            out.append(f"{name}: decisions의 인용이 ADR에 없다: {q[:40]}")
         if state not in STATES:
             out.append(f"{name}: decisions의 state는 {sorted(STATES)} 중 하나다")
         rewritten = _squash(e.get("rewritten"))
         if state == "alive" and (rewritten or q) not in new:
             out.append(f"{name}: 살아 있는 결정이 새 ADR의 Decision에 없다: {(rewritten or q)[:40]}")
     out += [f"{name}: Decision에서 판정하지 않은 문단이 있다: {b[:40]}"
-            for b in decision_blocks(old_body) if not any(q and q in b for q in quotes)]
+            for b in decision_blocks(split(old_text)[1]) if not any(q and q in b for q in quotes)]
     return out
 
 
@@ -282,7 +285,7 @@ def check(root: Path, d: Path, spec_dir: Path, gate: bool = False) -> list[str]:
         elif by == adr or parse(now[by])["status"] in (None, "proposed"):
             out.append(f"{adr}: by로 쓸 수 없는 ADR이다: {by}")
         else:
-            out += _decision_problems(adr, parse(before[adr])["body"], parse(now[by])["body"],
+            out += _decision_problems(adr, before[adr], parse(now[by])["body"],
                                       data.get("decisions", {}).get(adr, []))
         if parse(now.get(adr, ""))["by"] != by:
             out.append(f"{adr}: Status가 superseded by {by}가 아니다")
