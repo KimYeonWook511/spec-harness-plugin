@@ -30,9 +30,9 @@ DEFAULTS: dict = {
     # spec 문서 템플릿을 저장소가 자기 것으로 쓰고 싶을 때만 지정한다(저장소 루트 기준 상대경로).
     # 없으면 플러그인이 싣고 있는 기본 템플릿을 쓴다 — 템플릿이 없는 저장소에서도 시작할 수 있도록.
     "template_dir": None,
-    # run이 spec 폴더를 만드는 곳(저장소 루트 기준).
+    # run이 내부 spec 폴더를 만드는 곳(저장소 루트 기준).
     "run_root": "docs/spec-harness/specs",
-    # implement가 구현 폴더를 만드는 곳(저장소 루트 기준).
+    # implement가 구현 spec 폴더를 만드는 곳(저장소 루트 기준).
     "implement_root": "docs/spec-harness/implementations",
     # 기능 spec이 사는 곳(docs 저장소 루트 기준). feature skill이 쓴다.
     "feature_root": "features",

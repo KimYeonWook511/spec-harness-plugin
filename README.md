@@ -10,22 +10,24 @@
 
 ## 어떤 skill을 쓰나
 
-| 상황 | skill |
-| --- | --- |
-| 한 저장소에서 명세부터 구현까지 | [`/spec-harness:run`](skills/run/SKILL.md) |
-| 여러 저장소(서버·앱)가 한 제품을 만든다: docs 저장소에서 기능 spec 확정·동결 | [`/spec-harness:feature`](skills/feature/SKILL.md) |
-| 위의 구현 저장소에서 동결된 기능 spec을 가져와 구현 | [`/spec-harness:implement`](skills/implement/SKILL.md) |
-| 끝난 작업의 실행 기록에서 반복되는 실패 찾기 | [`/spec-harness:retro`](skills/retro/SKILL.md) |
-| 루트 ADR 전체가 지금 코드와 맞는지 검사하고 낡은 것 고치기 | [`/spec-harness:adr-lint`](skills/adr-lint/SKILL.md) |
-| 흐름과 내가 개입할 지점 안내 | [`/spec-harness:guide`](skills/guide/SKILL.md) |
+| 상황 | skill | 만드는 것 |
+| --- | --- | --- |
+| 한 저장소 안에서 명세부터 구현까지 | [`/spec-harness:run`](skills/run/SKILL.md) | 내부 spec |
+| 여러 저장소(서버·앱)가 한 제품을 만든다: docs 저장소에서 무엇을 만들지 확정·동결 | [`/spec-harness:feature`](skills/feature/SKILL.md) | 기능 spec |
+| 위의 구현 저장소에서 동결된 기능 spec을 가져와 구현 | [`/spec-harness:implement`](skills/implement/SKILL.md) | 구현 spec |
+| 끝난 작업의 실행 기록에서 반복되는 실패 찾기 | [`/spec-harness:retro`](skills/retro/SKILL.md) | 규칙 수정 제안 |
+| 루트 ADR이 지금 코드와 맞는지 검사하고 낡은 것 고치기 | [`/spec-harness:adr-lint`](skills/adr-lint/SKILL.md) | ADR만 고치는 PR |
+| 흐름과 내가 개입할 지점 안내 | [`/spec-harness:guide`](skills/guide/SKILL.md) | |
+
+세 spec의 뜻은 [용어](skills/run/SKILL.md#용어)에 있다.
 
 ---
 
-## run — 한 저장소에서
+## run — 한 저장소 안에서
 
 ```mermaid
 flowchart TD
-    A["요청"] --> S1["1 Interview<br>기존 코드·문서 읽기"]
+    A["요청"] --> S1["1 Interview<br>무엇을 만들지 확정"]
     S1 --> S2["2 Specify<br>spec.md 작성"]
     S2 --> S3["3 Clarify<br>모호함 해소"]
     S3 --> S4["4 Scenarios<br>확인 방법 확정"]
@@ -45,7 +47,7 @@ flowchart TD
 
 | 묶음 | 단계 | 하는 일 |
 | --- | --- | --- |
-| 명세 | [1 Interview](skills/run/references/stages/interview.md) | 기존 코드·문서를 읽고 요청을 파악한다 |
+| 명세 | [1 Interview](skills/run/references/stages/interview.md) | 기존 코드·문서를 읽고, 무엇을 만들지 질문으로 확정한다 |
 | | [2 Specify](skills/run/references/stages/specify.md) | 작업 공간을 만들고 `spec.md`에 요구와 완료 기준을 쓴다 |
 | | [3 Clarify](skills/run/references/stages/clarify.md) | 모호한 곳을 사용자와 확정한다 |
 | | [4 Scenarios](skills/run/references/stages/scenarios.md) | 요구마다 어떻게 확인할지 정한다 |
@@ -54,9 +56,9 @@ flowchart TD
 | | [7 Analyze](skills/run/references/stages/analyze.md) | 검사관 여섯이 문서를 나눠 검사한다 |
 | 실행 | [8 Execution](skills/run/references/stages/execution.md) | 실행 워크플로가 step마다 구현 → AC → 검토 → 커밋을 돈다 |
 | | [9 PR Review](skills/run/references/stages/pr-review.md) | 사람이 PR을 검토한다 |
-| | [10 Root Sync](skills/run/references/stages/root-sync.md) | 루트 문서에 반영하고 spec 폴더를 `_archive/`로 옮긴다 |
+| | [10 Root Sync](skills/run/references/stages/root-sync.md) | 루트 문서에 반영하고 내부 spec 폴더를 `_archive/`로 옮긴다 |
 
-명세 묶음은 며칠에 걸쳐 진행해도 된다. 진행 상태는 spec 폴더의 `workflow-checklist.json`에 남고, 다음 세션은 끝나지 않은 단계부터 이어 간다.
+명세 묶음은 며칠에 걸쳐 진행해도 된다. 진행 상태는 내부 spec 폴더의 `workflow-checklist.json`에 남고, 다음 세션은 끝나지 않은 단계부터 이어 간다.
 
 주요 게이트는 스크립트가 막는다. 처리하지 않은 CRITICAL이 있거나 검사한 뒤 문서가 바뀌었으면 실행이 시작되지 않는다. 단계별 조건은 [게이트 표](skills/run/SKILL.md)에 있다.
 
@@ -65,7 +67,7 @@ flowchart TD
 | 검사관 | 보는 것 |
 | --- | --- |
 | [traceability](agents/analyzer-traceability.md) | 요구 → 시나리오 → step → AC 연결이 끊긴 곳 |
-| [domain](agents/analyzer-domain.md) | 엔티티 · 상태 전이 · 불변식 |
+| [domain](agents/analyzer-domain.md) | 엔티티 식별 · 상태 전이 · 위험영역 |
 | [concurrency](agents/analyzer-concurrency.md) | 동시 요청 결과 · 멱등 · 실패 뒤 되돌림 |
 | [access](agents/analyzer-access.md) | 누가 부를 수 있나 · 남의 데이터가 보이나 |
 | [rules](agents/analyzer-rules.md) | `CLAUDE.md`와 저장소 규칙 위반 |
@@ -109,7 +111,7 @@ flowchart TB
     end
     subgraph SRV["서버 저장소 — implement"]
         direction TB
-        S1["가져오기<br>upstream/ 읽기만"] --> S2["범위 · 검증 매핑 · 설계"]
+        S1["가져오기<br>upstream/ 읽기만"] --> S2["구현 spec<br>범위 · 검증 매핑 · 설계"]
         S2 --> S3["Design Review"]
         S3 --> S4["Steps · Analyze · 실행"]
     end
@@ -122,7 +124,7 @@ flowchart TB
     S3 -.지킬 수 없는 요구.-> F2
 ```
 
-요구·시나리오·계약은 docs 저장소에서 한 번 정하고, 각 구현 저장소는 그 버전을 읽기만 한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `run`으로 한다.
+요구·시나리오·계약은 docs 저장소에서 한 번 정하고, 각 구현 저장소는 그 버전을 읽기만 하며 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `run`으로 내부 spec을 만들어 한다.
 
 | feature 단계 | 문서 |
 | --- | --- |
@@ -183,7 +185,7 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 }
 ```
 
-새 버전은 `/plugin marketplace update KimYeonWook511-harness`로 받는다.
+새 버전은 설치한 저장소의 세션에서 `/plugin marketplace update KimYeonWook511-harness`로 받고 `/reload-plugins`로 적용한다.
 
 ---
 
@@ -208,8 +210,8 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 | `commit_rule_docs` | 커밋 메시지 규칙 문서 |
 | `reference_docs` | step 문서가 언급할 때만 함께 읽는 참고 문서 |
 | `template_dir` | spec 문서 템플릿을 저장소 것으로 쓸 때 (기본은 플러그인 내장) |
-| `run_root` | run이 spec 폴더를 만드는 곳 (기본 `docs/spec-harness/specs`) |
-| `implement_root` | implement가 구현 폴더를 만드는 곳 (기본 `docs/spec-harness/implementations`) |
+| `run_root` | run이 내부 spec 폴더를 만드는 곳 (기본 `docs/spec-harness/specs`) |
+| `implement_root` | implement가 구현 spec 폴더를 만드는 곳 (기본 `docs/spec-harness/implementations`) |
 | `feature_root` | docs 저장소의 기능 spec 폴더 위치 (기본 `features`) |
 | `upstream` | implement용. `on_newer_compatible`은 docs 저장소에 minor 새 버전이 있을 때 `warn`(기본) 또는 `block` |
 | `methodologies` | 켤 방법론. `ddd`(도메인 규칙을 어디 둘지), `bdd`(시나리오를 검증 단위로) |
@@ -218,17 +220,9 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 
 ### 루트 ADR
 
-작업을 시작할 때 `init-checklist`가 아래에서 빠진 것을 만들고, 이미 있는 파일은 고치지 않는다. 형식이 맞지 않으면 시작하지 않는다. 따로 하려면 `execute.py adr-setup`이다.
+작업을 시작할 때 `.log4brains.yml`과 ADR 폴더(기본 `docs/adr`, docs 저장소는 `adr`)의 `README.md`·`template.md`·`index.md`에서 빠진 것을 만든다. 이미 있는 파일은 고치지 않는다.
 
-| 파일 | 내용 |
-| --- | --- |
-| `.log4brains.yml` | ADR 폴더(`adrFolder`). 기본은 `docs/adr`, docs 저장소는 `adr` |
-| `<ADR 폴더>/README.md` | 쓰는 규칙. 대체를 적는 법은 플러그인이 검사하고, 파일 이름처럼 저장소가 정하는 것은 마지막 절에 적는다 |
-| `<ADR 폴더>/template.md` | ADR 하나의 틀 |
-| `<ADR 폴더>/index.md` | log4brains 첫 화면. 목록은 적지 않는다 |
-| `.gitignore` | `.log4brains/` |
-
-log4brains는 없어도 되며, 있으면(`npm install -g log4brains`) Root Sync가 빌드 결과의 상태까지 확인한다. `README.md`·`index.md`·`template.md` 말고 ADR이 아닌 `.md`는 ADR 폴더에 두지 않는다.
+형식이 맞지 않거나 ADR 폴더에 ADR이 아닌 `.md`가 있으면 시작하지 않는다. 쓰는 규칙은 [ADR 작성 규칙](skills/run/templates/root-adr/README.md)에 있다. log4brains는 없어도 된다.
 
 ### `.spec-harness/local.json` — 머신마다 다름, 커밋하지 않음
 
@@ -244,7 +238,7 @@ docs 저장소의 로컬 경로처럼 머신마다 다른 값을 둔다. worktre
 
 ### `.gitignore`
 
-진행 상태·실행 부산물·로컬 설정만 넣는다. spec 문서는 PR에서 보이도록 커밋한다.
+진행 상태·실행 부산물·로컬 설정만 넣는다. 내부 spec·구현 spec 문서는 PR에서 보이도록 커밋한다.
 
 ```gitignore
 /.spec-harness/run/

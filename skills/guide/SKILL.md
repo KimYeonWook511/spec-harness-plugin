@@ -1,6 +1,6 @@
 ---
 name: guide
-description: 사용자가 "하네스 어떻게 쓰는 거야", "이거 돌리면 뭐가 일어나", "내가 언제 개입해야 해", "spec-harness 설명해줘", "전체 흐름 알려줘", "어디서 멈춰?", "게이트가 뭐야" 처럼 이 하네스를 **어떻게 쓰는지** 물으면 이 skill을 쓴다. 작업을 실행하지 않고 안내만 한다. 실제로 spec을 만들거나 돌리는 것은 `run` skill이다.
+description: 사용자가 "하네스 어떻게 쓰는 거야", "이거 돌리면 뭐가 일어나", "내가 언제 개입해야 해", "spec-harness 설명해줘", "전체 흐름 알려줘", "어디서 멈춰?", "게이트가 뭐야" 처럼 이 하네스를 **어떻게 쓰는지** 물으면 이 skill을 쓴다. 작업을 실행하지 않고 안내만 한다. 실제로 spec을 만들거나 돌리는 것은 `run`·`feature`·`implement` skill이다.
 ---
 
 # 이 하네스를 쓰면 무슨 일이 일어나나
@@ -92,7 +92,7 @@ step 하나가 커밋 하나다. 실패하면 같은 step을 최대 3회까지 �
 
 ## 저장소를 나눴다면
 
-서버와 앱처럼 저장소가 나뉘어 있으면, 공유 docs 저장소에서 `/spec-harness:feature`로 기능 spec을 먼저 확정·동결한다. 각 구현 저장소는 `/spec-harness:implement`로 그 버전을 받아 구현한다. 어떤 작업을 어디서 하는지는 `skills/feature/SKILL.md`의 첫 표를 본다.
+서버와 앱처럼 저장소가 나뉘어 있으면, 공유 docs 저장소에서 `/spec-harness:feature`로 기능 spec을 먼저 확정·동결한다. 각 구현 저장소는 `/spec-harness:implement`로 그 버전을 받아 구현 spec을 쓰고 구현한다. 기능 spec과 무관한 저장소 안의 작업은 `/spec-harness:run`으로 내부 spec을 써서 한다. 어떤 작업을 어디서 하는지는 `skills/feature/SKILL.md`의 첫 표를 본다.
 
 ## 돌아보려면
 

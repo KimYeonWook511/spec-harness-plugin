@@ -1,6 +1,6 @@
 ---
 name: run
-description: 이 저장소에서 "harness로 spec 실행", "하네스로 이 phase 돌려줘", "<spec>의 <phase>를 자동 실행", 또는 구현 전 명세 정의(Specify)·모호함 해소(Clarify)·검증 시나리오 확정(Scenarios)·설계(Design)·step 분해(Steps)·문서 검사(Analyze)·phase/step 기반 자동 구현 요청이 오면 반드시 이 skill을 사용한다. 명세를 먼저 확정하고 그 명세가 구현을 끌고 가는 SDD 하네스 흐름으로, 위험영역(결제·인증·데이터 모델·상태 전이 등 틀리면 데이터·돈·접근권한이 깨지는 영역)은 가정 없이 확정한다. 인터뷰·Specify·Clarify·Scenarios·Design·Steps·Analyze의 확정 단계부터, 준비된 phase를 실행 워크플로(/spec-harness:execute)로 끝까지 돌리는 실행, PR·루트 동기화까지 전체를 담당한다. 사용자가 "skill"·"harness"·"workflow"·"스펙"이라는 말을 정확히 쓰지 않아도 이 흐름에 해당하면 적용한다.
+description: 기능 spec 없이 이 저장소 안에서 정하고 구현하는 작업의 문서(내부 spec)를 만들고 실행할 때 쓴다. 이 저장소에서 "harness로 spec 실행", "하네스로 이 phase 돌려줘", "<spec>의 <phase>를 자동 실행", 또는 구현 전 명세 정의(Specify)·모호함 해소(Clarify)·검증 시나리오 확정(Scenarios)·설계(Design)·step 분해(Steps)·문서 검사(Analyze)·phase/step 기반 자동 구현 요청이 오면 반드시 이 skill을 사용한다. 명세를 먼저 확정하고 그 명세가 구현을 끌고 가는 SDD 하네스 흐름으로, 위험영역(결제·인증·데이터 모델·상태 전이 등 틀리면 데이터·돈·접근권한이 깨지는 영역)은 가정 없이 확정한다. 인터뷰·Specify·Clarify·Scenarios·Design·Steps·Analyze의 확정 단계부터, 준비된 phase를 실행 워크플로(/spec-harness:execute)로 끝까지 돌리는 실행, PR·루트 동기화까지 전체를 담당한다. 사용자가 "skill"·"harness"·"workflow"·"스펙"이라는 말을 정확히 쓰지 않아도 이 흐름에 해당하면 적용한다.
 ---
 
 # Spec Harness Workflow
@@ -105,7 +105,14 @@ developer→reviewer→committer→recorder 서브에이전트를 돌린 뒤 fin
 
 작업 단위의 위계를 고정한다.
 
-- **spec**: 최상위 작업 단위. 하나의 `spec.md`(확정·동결된 명세)가 정점이고, `<SPEC_ROOT>/<spec-name>/` 폴더 하나가 한 spec이다. 리팩터링·버그픽스·기능 추가 등 "한 덩어리 작업" 하나가 한 spec.
+- **spec**: 최상위 작업 단위. 하나의 `spec.md`(확정·동결된 명세)가 정점이고, `<SPEC_ROOT>/<spec-name>/` 폴더 하나가 한 spec이다. 리팩터링·버그픽스·기능 추가 등 "한 덩어리 작업" 하나가 한 spec. 어느 skill이 만드는지에 따라 이름을 가른다. 세 skill이 같이 쓰는 문서에서 그냥 spec은 지금 작업의 것을 가리킨다.
+
+  | 이름 | 무엇 | 만드는 skill |
+  | --- | --- | --- |
+  | 기능 spec | 모든 플랫폼이 지킬 무엇을, 왜. docs 저장소에서 동결한다 | `feature` |
+  | 구현 spec | 동결된 기능 spec을 한 구현 저장소에서 어떻게 만들지. 기능 spec대로 고치는 버그도 든다 | `implement` |
+  | 내부 spec | 기능 spec 없이 한 저장소 안에서 정하고 구현하는 작업 | `run` |
+
 - **phase**: spec 안에서 "그 단위로 한 번 통합·검증할 가치가 있는 덩어리". 기본은 spec당 1개(`1-main`), 강한 선후 의존·중간 검증 가치가 있을 때만 여러 개.
 - **step**: phase 안의 구현 작업 단위. **커밋 1개**에 대응하며 자기완결적 AC를 가진다. Stage 8(Execution)에서 실행 워크플로가 실행한다.
 
