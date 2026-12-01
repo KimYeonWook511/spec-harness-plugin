@@ -1,6 +1,6 @@
 # Specify
 
-이 단계는 작업의 *무엇을·왜*를 확정하고 `spec.md` **초안**을 쓴다. 그 전에 **작업 공간(worktree)과 진행 추적(checklist)을 먼저 만든다** — 이후 모든 문서·구현이 이 worktree 안에서 산다.
+이 단계는 Interview에서 찾은 *무엇을·왜*를 `spec.md` **초안**에 옮긴다. 새로 넓히지 않는다. 그 전에 **작업 공간(worktree)과 진행 추적(checklist)을 먼저 만든다** — 이후 모든 문서·구현이 이 worktree 안에서 산다.
 
 ## 작업 공간 준비 (Specify 맨 앞 — 한 번)
 

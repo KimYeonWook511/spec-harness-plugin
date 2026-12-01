@@ -27,9 +27,9 @@
 
 ```mermaid
 flowchart TD
-    A["요청"] --> S1["1 Interview<br>무엇을 만들지 확정"]
+    A["요청"] --> S1["1 Interview<br>원하는 것 찾기"]
     S1 --> S2["2 Specify<br>spec.md 작성"]
-    S2 --> S3["3 Clarify<br>모호함 해소"]
+    S2 --> S3["3 Clarify<br>거꾸로 채우기"]
     S3 --> S4["4 Scenarios<br>확인 방법 확정"]
     S4 --> S5["5 Design<br>설계 · phase 구성"]
     S5 --> FZ{{"동결<br>요구 · 불변 시나리오"}}
@@ -41,15 +41,16 @@ flowchart TD
     S9 --> S10["10 Root Sync<br>루트 문서 반영"]
     S10 --> M["머지"]
 
+    S3 -.원하는 것이 바뀜.-> S1
     S4 -.모호함 발견.-> S3
     S5 -.새 경합·복구 상황.-> S4
 ```
 
 | 묶음 | 단계 | 하는 일 |
 | --- | --- | --- |
-| 명세 | [1 Interview](skills/run/references/stages/interview.md) | 기존 코드·문서를 읽고, 무엇을 만들지 질문으로 확정한다 |
-| | [2 Specify](skills/run/references/stages/specify.md) | 작업 공간을 만들고 `spec.md`에 요구와 완료 기준을 쓴다 |
-| | [3 Clarify](skills/run/references/stages/clarify.md) | 모호한 곳을 사용자와 확정한다 |
+| 명세 | [1 Interview](skills/run/references/stages/interview.md) | 기존 코드·문서를 읽고, 가능성을 넓혀 보며 사용자가 원하는 것을 찾는다 |
+| | [2 Specify](skills/run/references/stages/specify.md) | 작업 공간을 만들고 찾은 것을 `spec.md`에 요구와 완료 기준으로 쓴다 |
+| | [3 Clarify](skills/run/references/stages/clarify.md) | 정해진 결과에서 거꾸로 거슬러 오며 세부와 예외를 사용자와 정한다 |
 | | [4 Scenarios](skills/run/references/stages/scenarios.md) | 요구마다 어떻게 확인할지 정한다 |
 | | [5 Design](skills/run/references/stages/design.md) | 설계 문서와 phase를 정한다. 여기서 요구와 불변 시나리오가 동결된다 |
 | 변환·검증 | [6 Steps](skills/run/references/stages/steps.md) | step으로 나누고 step마다 AC를 쓴다 |
@@ -66,6 +67,7 @@ flowchart TD
 
 | 어디서 | 넘어가려면 | 누가 막나 |
 | --- | --- | --- |
+| Interview | 찾은 것(원하는 결과, 핵심 흐름, 만들지 않는 것)을 보고 "이거다"라고 답했다 | 사용자 |
 | Clarify | 틀리면 데이터·돈·권한이 깨지는 것 가운데 정하지 않은 것이 없다 | 에이전트 |
 | Scenarios | 요구와 완료 기준마다 확인 방법이 있다 | 에이전트 |
 | Design | 설계가 저장소 규칙을 지킨다. 요구와 시나리오를 고정(동결)해도 되는지 답했다 | 에이전트, 사용자 |
