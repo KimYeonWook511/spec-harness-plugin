@@ -2,7 +2,8 @@
 
 명세를 먼저 확정하고, 확정된 명세대로 구현하게 하는 Claude Code 플러그인.
 
-- 틀리면 데이터·돈·권한이 깨지는 곳은 추측으로 채우지 않고 사용자에게 묻는다.
+- 먼저 사용자가 원하는 것을 찾고, 그다음 정해진 결과에서 거꾸로 거슬러 오며 세부를 채운다.
+- 틀리면 데이터·돈·권한이 깨지는 곳(위험영역)은 추측으로 채우지 않고 사용자에게 묻는다.
 - 작업을 커밋 하나 크기의 step으로 나누고, step마다 통과 기준(Acceptance Criteria, AC)으로 적은 명령을 실행해 통과했는지 정한다.
 - 구현한 에이전트와 검토하는 에이전트가 다르다.
 
@@ -29,7 +30,7 @@
 flowchart TD
     A["요청"] --> S1["1 Interview<br>원하는 것 찾기"]
     S1 --> S2["2 Specify<br>spec.md 작성"]
-    S2 --> S3["3 Clarify<br>거꾸로 채우기"]
+    S2 --> S3["3 Clarify<br>결과에서 거슬러 채우기"]
     S3 --> S4["4 Scenarios<br>확인 방법 확정"]
     S4 --> S5["5 Design<br>설계 · phase 구성"]
     S5 --> FZ{{"동결<br>요구 · 불변 시나리오"}}
@@ -52,12 +53,14 @@ flowchart TD
 | | [2 Specify](skills/run/references/stages/specify.md) | 작업 공간을 만들고 찾은 것을 `spec.md`에 요구와 완료 기준으로 쓴다 |
 | | [3 Clarify](skills/run/references/stages/clarify.md) | 정해진 결과에서 거꾸로 거슬러 오며 세부와 예외를 사용자와 정한다 |
 | | [4 Scenarios](skills/run/references/stages/scenarios.md) | 요구마다 어떻게 확인할지 정한다 |
-| | [5 Design](skills/run/references/stages/design.md) | 설계 문서와 phase를 정한다. 여기서 요구와 불변 시나리오가 동결된다 |
+| | [5 Design](skills/run/references/stages/design.md) | 설계 문서와 phase(한 번에 통합하고 검증할 단위)를 정한다. 여기서 요구와 꼭 지킬 시나리오(`불변`)를 고정한다(동결) |
 | 변환·검증 | [6 Steps](skills/run/references/stages/steps.md) | step으로 나누고 step마다 AC를 쓴다 |
 | | [7 Analyze](skills/run/references/stages/analyze.md) | 검사관 여섯이 문서를 나눠 검사한다 |
 | 실행 | [8 Execution](skills/run/references/stages/execution.md) | 실행 워크플로가 step마다 구현 → AC → 검토 → 커밋을 돈다 |
 | | [9 PR Review](skills/run/references/stages/pr-review.md) | 사람이 PR을 검토한다 |
-| | [10 Root Sync](skills/run/references/stages/root-sync.md) | 루트 문서에 반영하고 내부 spec 폴더를 `_archive/`로 옮긴다 |
+| | [10 Root Sync](skills/run/references/stages/root-sync.md) | 저장소의 지금 상태를 적는 문서(루트 문서: ADR, API 명세 등)에 반영하고 내부 spec 폴더를 `_archive/`로 옮긴다 |
+
+어느 단계에서든 원하는 결과, 핵심 흐름, 만들지 않는 것이 바뀌어야 하면 Interview로 되돌아가 그 부분만 다시 찾는다.
 
 명세 묶음은 며칠에 걸쳐 진행해도 된다. 진행 상태는 내부 spec 폴더의 `workflow-checklist.json`에 남고, 다음 세션은 끝나지 않은 단계부터 이어 간다.
 
@@ -68,9 +71,9 @@ flowchart TD
 | 어디서 | 넘어가려면 | 누가 막나 |
 | --- | --- | --- |
 | Interview | 찾은 것(원하는 결과, 핵심 흐름, 만들지 않는 것)을 보고 "이거다"라고 답했다 | 사용자 |
-| Clarify | 틀리면 데이터·돈·권한이 깨지는 것 가운데 정하지 않은 것이 없다 | 에이전트 |
+| Clarify | 위험영역 가운데 정하지 않은 것이 없다 | 에이전트 |
 | Scenarios | 요구와 완료 기준마다 확인 방법이 있다 | 에이전트 |
-| Design | 설계가 저장소 규칙을 지킨다. 요구와 시나리오를 고정(동결)해도 되는지 답했다 | 에이전트, 사용자 |
+| Design | 설계가 저장소 규칙을 지킨다. 동결해도 되는지 답했다 | 에이전트, 사용자 |
 | Analyze | 가장 심각한 발견(CRITICAL)이 사라졌거나, 이유를 남기고 그대로 두기로 했다. 작성한 문서를 검토했다 | 검사관과 스크립트, 사용자 |
 | Execution 시작 | 앞 단계가 모두 끝났고 검사한 뒤 문서를 고치지 않았다. 실행을 승인했다 | 스크립트, 사용자 |
 | step마다 | AC를 통과하고 reviewer가 승인했다. 3번 안에 끝났다 | 실행 워크플로 |
@@ -108,7 +111,7 @@ flowchart TD
     V -->|막힘| X
 ```
 
-멈춘 step은 사람이 원인을 고치고 `reset-step`으로 되돌려야 다시 돈다. 같은 실패를 반복하지 않기 위해서다.
+멈춘 step은 사람이 원인을 고치고 `execute.py reset-step`으로 되돌려야 다시 돈다. 같은 실패를 반복하지 않기 위해서다.
 
 ---
 
@@ -139,30 +142,30 @@ flowchart TB
     S3 -.지킬 수 없는 요구.-> F2
 ```
 
-요구·시나리오·계약은 docs 저장소에서 한 번 정하고, 각 구현 저장소는 그 버전을 읽기만 하며 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `/spec-harness:run`으로 내부 spec을 만들어 한다.
+요구·시나리오와 저장소 사이의 약속(계약: API, 오류 코드, 요청 규칙)은 docs 저장소에서 한 번 정한다. 각 구현 저장소는 그 버전을 읽기만 하고, 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `/spec-harness:run`으로 내부 spec을 만들어 한다.
 
-| feature 단계 | 문서 |
+| feature 단계 | 하는 일 |
 | --- | --- |
-| 0 기능 목록 | [feature SKILL](skills/feature/SKILL.md#0-기능-목록) |
-| 1 Interview · 2 Specify · 3 Clarify · 4 Scenarios | run의 같은 단계. 다른 점은 [feature SKILL](skills/feature/SKILL.md#1-interview) |
-| 5 Spec Review | [review.md](skills/feature/references/review.md) |
-| 6 Domain | [feature SKILL](skills/feature/SKILL.md#6-domain) |
-| 7 Contract | [contract.md](skills/feature/references/contract.md) |
-| 8 Contract Review | [review.md](skills/feature/references/review.md) |
-| 9 Freeze | [freeze.md](skills/feature/references/freeze.md) |
-| 기능 변경 (버그 · 동작 변경) | [change.md](skills/feature/references/change.md) |
+| [0 기능 목록](skills/feature/SKILL.md#0-기능-목록) | PRD를 기능으로 나누고 기능 사이의 경계를 정한다 |
+| [1 Interview · 2 Specify · 3 Clarify · 4 Scenarios](skills/feature/SKILL.md#1-interview) | run의 같은 단계와 같다. 링크한 곳에 다른 점이 있다 |
+| [5 Spec Review](skills/feature/references/review.md) | 검사관이 기능 spec 자체를 검사한다 |
+| [6 Domain](skills/feature/SKILL.md#6-domain) | 엔티티의 상태와 규칙, 용어를 확정한다 |
+| [7 Contract](skills/feature/references/contract.md) | 계약을 쓴다 |
+| [8 Contract Review](skills/feature/references/review.md) | 검사관이 계약과 기능 spec이 서로 맞는지 검사한다 |
+| [9 Freeze](skills/feature/references/freeze.md) | 버전 태그를 붙여 동결한다 |
+| [기능 변경](skills/feature/references/change.md) | 동결한 기능 spec을 고쳐 새 버전을 낸다 |
 
-| implement 단계 | 문서 |
+| implement 단계 | 하는 일 |
 | --- | --- |
-| 1 Import | [implement SKILL](skills/implement/SKILL.md#1-import) |
-| 2 Scope | [implement SKILL](skills/implement/SKILL.md#2-scope) |
-| 3 Clarify | run의 같은 단계. 다른 점은 [implement SKILL](skills/implement/SKILL.md#3-clarify) |
-| 4 Verification | [verification.md](skills/implement/references/verification.md) |
-| 5 Design | run의 같은 단계. 다른 점은 [implement SKILL](skills/implement/SKILL.md#5-design) |
-| 6 Design Review | [design-review.md](skills/implement/references/design-review.md) |
-| 7 Steps | run의 같은 단계. 다른 점은 [implement SKILL](skills/implement/SKILL.md#7-steps) |
-| 8 Analyze | run의 같은 단계. 검사 범위는 [design-review.md](skills/implement/references/design-review.md#analyze에-더하는-것) |
-| 9 Execution · 10 PR Review · 11 Root Sync | run의 같은 단계. 다른 점은 [implement SKILL](skills/implement/SKILL.md#911-execution--pr-review--root-sync) |
+| [1 Import](skills/implement/SKILL.md#1-import) | 동결된 기능 spec의 버전을 가져온다 |
+| [2 Scope](skills/implement/SKILL.md#2-scope) | 이번 PR이 맡을 요구를 정하고, 화면이 있으면 정상 흐름을 먼저 정한다 |
+| [3 Clarify](skills/implement/SKILL.md#3-clarify) | 가져온 요구에서 거꾸로 거슬러 오며 이 저장소 안의 세부와 예외를 정한다 |
+| [4 Verification](skills/implement/references/verification.md) | 가져온 시나리오마다 무엇으로 확인할지 정한다 |
+| [5 Design](skills/implement/SKILL.md#5-design) | 어떻게 만들지 설계하고 phase를 정한다 |
+| [6 Design Review](skills/implement/references/design-review.md) | 검사관이 설계를 검사한다 |
+| [7 Steps](skills/implement/SKILL.md#7-steps) | step으로 나누고 step마다 AC를 쓴다 |
+| [8 Analyze](skills/implement/SKILL.md#8-analyze) | 검사관이 step까지 포함한 문서를 검사한다 |
+| [9 Execution · 10 PR Review · 11 Root Sync](skills/implement/SKILL.md#911-execution--pr-review--root-sync) | run의 같은 단계와 같다. 링크한 곳에 다른 점이 있다 |
 
 ---
 
