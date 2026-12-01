@@ -44,8 +44,8 @@ description: 기능 spec 없이 이 저장소 안에서 정하고 구현하는 �
 | Analyze(7) | 문서 일치 | 남은 CRITICAL은 모두 반려(근거를 남기고 넘김)다 | 검사관 여섯이 판정하고 `close-analyze`가 막는다 |
 | Analyze(7) | 검사 대상 불변 | `start-review`로 고정한 문서가 닫을 때까지 그대로다. 바뀌었으면 다시 검사하거나, 사용자 확인 뒤 `--edited`로 사유를 남긴다 | `close-analyze`가 문서 해시로 판정하고 막는다. 사유를 남기는 판단은 메인·사용자 |
 | Analyze(7) | step 형식 | 모든 step 문서에서 AC와 `## 검증 대상`이 파싱된다 | `close-analyze`가 파서로 판정하고 막는다 |
-| Execution(8) | 분석 최신 | Analyze를 닫은 뒤 판정 대상 문서가 바뀌지 않았다 | `preflight`가 문서 해시로 판정하고 막는다 |
 | Analyze(7) | 검토 후 중단 | 작성한 문서 경로를 보고하고 사용자의 검토 응답을 받았다. "진행해"는 승인이 아니다 | 사용자가 답해야 넘어간다 |
+| Execution(8) | 분석 최신 | Analyze를 닫은 뒤 판정 대상 문서가 바뀌지 않았다 | `preflight`가 문서 해시로 판정하고 막는다 |
 | Execution(8) | 실행 승인 | 사용자가 실행을 승인했다 | 사용자가 답해야 넘어간다 |
 | Execution(8) | 실행 전 검사 | 1~7이 모두 `completed`이고 Stage 8이 `pending` 또는 `in_progress`다 | `preflight`가 판정하고 막는다 |
 | Execution(8) | push 대상 | `execution.push`가 true면 원격 `origin`이 있다 | `preflight`가 판정하고 막는다 |
@@ -73,7 +73,7 @@ description: 기능 spec 없이 이 저장소 안에서 정하고 구현하는 �
 
 Root Sync의 게이트는 통과 조건에 checklist 상태가 들어가고, 그것은 메인이 찍는다. 다만 `_archive`로 옮긴 문서가 실제로 커밋됐는지는 git으로 확인하므로 **`_archive`로 옮기기를 건너뛴 것은 드러난다.** 이 hook은 agent의 Bash 명령만 본다 — 사람이 GitHub 웹에서 머지 버튼을 누르는 것은 막지 못한다.
 
-나머지 열은 어딘가에 모델 판단이 들어간다. 특히 **AC 통과 게이트를 오해하지 마라.**
+동결 확인·검토 후 중단·실행 승인은 사용자가 답해야 넘어간다. 나머지 여덟은 어딘가에 모델 판단이 들어간다. 특히 **AC 통과 게이트를 오해하지 마라.**
 
 > `verify-ac`가 명령을 실제로 돌려 exit code로 통과 여부를 정하고 그 결과를 `step<N>-ac-output.json`에 남기는 것은 맞다. 그런데 `execute.js`는 **파일을 읽을 수단이 없어서**(실행 워크플로 스크립트에 파일 접근이 없다) developer가 반환한 JSON의 `ac.passed`를 본다. 즉 이 게이트는 **developer의 자기보고**에 걸려 있고, 그것을 파일과 대조하는 것은 바로 아래 "보고 대조" 게이트(`reviewer`가 수행)다. **두 게이트는 짝이다** — 대조를 빠뜨리면 AC를 통과하지 않은 코드가 커밋까지 갈 수 있다.
 

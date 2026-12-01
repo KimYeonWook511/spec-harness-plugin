@@ -3,7 +3,7 @@
 명세를 먼저 확정하고, 확정된 명세대로 구현하게 하는 Claude Code 플러그인.
 
 - 틀리면 데이터·돈·권한이 깨지는 곳은 추측으로 채우지 않고 사용자에게 묻는다.
-- 통과 기준은 실행 명령이다. step마다 Acceptance Criteria 명령을 돌려 exit code로 판정한다.
+- 작업을 커밋 하나 크기의 step으로 나누고, step마다 통과 기준(Acceptance Criteria, AC)으로 적은 명령을 실행해 통과했는지 정한다.
 - 구현한 에이전트와 검토하는 에이전트가 다르다.
 
 ---
@@ -16,10 +16,10 @@
 | 여러 저장소(서버·앱)가 한 제품을 만든다: docs 저장소에서 무엇을 만들지 확정·동결 | [`/spec-harness:feature`](skills/feature/SKILL.md) | 기능 spec |
 | 위의 구현 저장소에서 동결된 기능 spec을 가져와 구현 | [`/spec-harness:implement`](skills/implement/SKILL.md) | 구현 spec |
 | 끝난 작업의 실행 기록에서 반복되는 실패 찾기 | [`/spec-harness:retro`](skills/retro/SKILL.md) | 규칙 수정 제안 |
-| 루트 ADR이 지금 코드와 맞는지 검사하고 낡은 것 고치기 | [`/spec-harness:adr-lint`](skills/adr-lint/SKILL.md) | ADR만 고치는 PR |
+| 저장소의 설계 결정 기록(루트 ADR)이 지금 코드와 맞는지 검사하고 낡은 것 고치기 | [`/spec-harness:adr-lint`](skills/adr-lint/SKILL.md) | ADR만 고치는 PR |
 | 흐름과 내가 개입할 지점 안내 | [`/spec-harness:guide`](skills/guide/SKILL.md) | |
 
-세 spec의 뜻은 [용어](skills/run/SKILL.md#용어)에 있다.
+기능 spec은 모든 저장소가 함께 지킬 내용을, 구현 spec은 그것을 한 저장소에서 만드는 방법을, 내부 spec은 기능 spec 없이 한 저장소 안에서 하는 작업을 정한다. 자세한 뜻은 [용어](skills/run/SKILL.md#용어)에 있다.
 
 ---
 
@@ -60,7 +60,20 @@ flowchart TD
 
 명세 묶음은 며칠에 걸쳐 진행해도 된다. 진행 상태는 내부 spec 폴더의 `workflow-checklist.json`에 남고, 다음 세션은 끝나지 않은 단계부터 이어 간다.
 
-주요 게이트는 스크립트가 막는다. 처리하지 않은 CRITICAL이 있거나 검사한 뒤 문서가 바뀌었으면 실행이 시작되지 않는다. 단계별 조건은 [게이트 표](skills/run/SKILL.md)에 있다.
+### 게이트
+
+조건을 채우지 못하면 다음으로 넘어가지 않는 지점을 게이트라고 한다. 내가 언제 답하고 막히면 무엇을 하는지는 [사용 안내](skills/guide/SKILL.md#언제-내가-답해야-하나)에, 게이트 전체와 막는 방법은 [게이트 표](skills/run/SKILL.md#게이트--무엇이-막나)에 있다.
+
+| 어디서 | 넘어가려면 | 누가 막나 |
+| --- | --- | --- |
+| Clarify | 틀리면 데이터·돈·권한이 깨지는 것 가운데 정하지 않은 것이 없다 | 에이전트 |
+| Scenarios | 요구와 완료 기준마다 확인 방법이 있다 | 에이전트 |
+| Design | 설계가 저장소 규칙을 지킨다. 요구와 시나리오를 고정(동결)해도 되는지 답했다 | 에이전트, 사용자 |
+| Analyze | 가장 심각한 발견(CRITICAL)이 사라졌거나, 이유를 남기고 그대로 두기로 했다. 작성한 문서를 검토했다 | 검사관과 스크립트, 사용자 |
+| Execution 시작 | 앞 단계가 모두 끝났고 검사한 뒤 문서를 고치지 않았다. 실행을 승인했다 | 스크립트, 사용자 |
+| step마다 | AC를 통과하고 reviewer가 승인했다. 3번 안에 끝났다 | 실행 워크플로 |
+| Root Sync | 리뷰가 끝났다고 답했다. 이 작업이 바꾼 옛 ADR을 처리했다 | 사용자, 스크립트 |
+| 머지 | Root Sync가 끝나고 옮긴 문서를 커밋했다 | hook(`merge.agent` 설정을 따른다) |
 
 ### Analyze — 검사관 여섯
 
@@ -73,7 +86,7 @@ flowchart TD
 | [rules](agents/analyzer-rules.md) | `CLAUDE.md`와 저장소 규칙 위반 |
 | [clarity](agents/analyzer-clarity.md) | 측정 기준 없는 요구 · 용어 불일치 |
 
-발견마다 실패 시나리오를 붙인다. CRITICAL은 고친 뒤 다시 검사해 사라지거나, 근거를 남기고 반려해야 넘어간다. 공통 규칙은 [analysis-contract.md](skills/run/references/analysis-contract.md)에 있다.
+발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](skills/run/references/analysis-contract.md)에 있다.
 
 ### Execution — step 하나가 도는 방식
 
@@ -124,7 +137,7 @@ flowchart TB
     S3 -.지킬 수 없는 요구.-> F2
 ```
 
-요구·시나리오·계약은 docs 저장소에서 한 번 정하고, 각 구현 저장소는 그 버전을 읽기만 하며 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `run`으로 내부 spec을 만들어 한다.
+요구·시나리오·계약은 docs 저장소에서 한 번 정하고, 각 구현 저장소는 그 버전을 읽기만 하며 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `/spec-harness:run`으로 내부 spec을 만들어 한다.
 
 | feature 단계 | 문서 |
 | --- | --- |
@@ -213,7 +226,7 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 | `run_root` | run이 내부 spec 폴더를 만드는 곳 (기본 `docs/spec-harness/specs`) |
 | `implement_root` | implement가 구현 spec 폴더를 만드는 곳 (기본 `docs/spec-harness/implementations`) |
 | `feature_root` | docs 저장소의 기능 spec 폴더 위치 (기본 `features`) |
-| `upstream` | implement용. `on_newer_compatible`은 docs 저장소에 minor 새 버전이 있을 때 `warn`(기본) 또는 `block` |
+| `upstream` | implement용. 구현을 다시 확인하지 않아도 되는 새 버전(minor)이 docs 저장소에 있을 때 `on_newer_compatible`이 `warn`(기본)이면 알리고 `block`이면 실행을 막는다 |
 | `methodologies` | 켤 방법론. `ddd`(도메인 규칙을 어디 둘지), `bdd`(시나리오를 검증 단위로) |
 | `workspace` | `mode`(`worktree` 기본 · `branch`), `base_ref`(기본은 저장소 기본 브랜치), `branch_pattern`·`worktree_pattern`(`<type>`·`<name>` 치환), `types`(허용할 작업 종류) |
 | `merge.agent` | Root Sync 전에 에이전트가 머지하려 할 때: `ask`(기본) · `root_sync`(막음) · `deny`(모든 머지 막음) |
