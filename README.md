@@ -91,7 +91,7 @@ flowchart TD
 | [rules](agents/analyzer-rules.md) | `CLAUDE.md`와 저장소 규칙 위반 |
 | [clarity](agents/analyzer-clarity.md) | 측정 기준 없는 요구 · 용어 불일치 |
 
-발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](skills/run/references/analysis-contract.md)에 있다.
+발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 고친 뒤에는 그 발견을 낸 검사관이 고친 곳만 다시 보고, 닫기 전에 새 검사관이 전체를 한 번 더 보며 심각한 발견만 올린다. 문구는 검사관이 보지 않고, 닫기 직전에 [doc-polisher](agents/doc-polisher.md)가 저장소의 문서 작성 규칙으로 한 번 보고 고칠 문장을 보고한다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](skills/run/references/analysis-contract.md)에 있다.
 
 ### Execution — step 하나가 도는 방식
 
@@ -278,6 +278,6 @@ docs 저장소는 `/.spec-harness/run/`과 `features/*/workflow-checklist.json`�
 | --- | --- |
 | `skills/` | run · feature · implement · adr-lint · retro · guide |
 | `workflows/execute.js` | 실행 워크플로 |
-| `agents/` | 검사관 6 (`analyzer-*`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
+| `agents/` | 검사관 6 (`analyzer-*`), 문장 다듬기 (`doc-polisher`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
 | `methodologies/` | 켜서 쓰는 방법론 (`ddd`, `bdd`) |
 | `hooks/` | 실행 로그 기록, Root Sync 전 머지 확인 |

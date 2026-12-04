@@ -10,7 +10,7 @@
 | 결과 파일 | `<F>/review-1.json` | `<F>/review-2.json` |
 | 닫기 | `python3 "<EXEC>" close-review <F> --stage "Spec Review"` | `python3 "<EXEC>" close-review <F> --stage "Contract Review"` |
 
-결과 파일 형식은 `analysis.json`과 같다(`<RUN_DIR>/references/phase-files.md`). 다시 검사하면 이전 결과 파일 경로를 함께 넘긴다.
+결과 파일 형식은 `analysis.json`과 같다(`<RUN_DIR>/references/phase-files.md`). 회차(첫 회차·이어 보기·닫기 전 회차)와 끝내는 기준도 `analyze.md`를 따른다.
 
 ## 검사관에게 넘기는 검사 범위
 
@@ -62,7 +62,7 @@
 
 ## 닫은 뒤
 
-검사가 끝난 뒤 검사 대상 문서를 고쳤으면 닫히지 않는다. 다시 검사하는 것이 원칙이고, 문구 수준이라 다시 검사할 필요가 없다면 바뀐 파일과 이유를 사용자에게 알리고 확인받은 뒤 `--edited "<이유>"`로 닫는다. 그 이유와 파일은 결과 파일의 `edited_after_review`에 남는다.
+검사가 끝난 뒤 검사 대상 문서를 고쳤을 때 `--edited`로 닫는 조건은 `analyze.md`의 "게이트·종료"와 같다.
 
 `close-review`가 검사 대상 문서의 문서 해시를 결과 파일에 남기고 그 단계를 `completed`로 둔다. Contract Review는 Spec Review 이후 `spec.md`·`scenarios.md`가 바뀌었으면 닫히지 않는다 — 계약을 만들다 요구를 고쳤다면 Spec Review부터 다시 돌린다. domain·glossary는 그 사이 Domain(도메인 확정) 단계가 확정하므로 바뀌어도 된다.
 
