@@ -7,12 +7,26 @@
 
 ---
 
+## 11.0.0
+
+기능 spec은 경계의 모양과 서버 밖에서 보이는 약속만 정한다(`skills/feature/SKILL.md`의 "나누는 선"). docs 저장소는 기능 spec을 한 바퀴에 옮기고, 바뀐 기능은 major로 동결한다. CHANGELOG에는 기능마다 "내용의 자리를 옮기고 구현 저장소 몫을 뺌"과 "기존 구현에서 고칠 것: 없음"을 적는다.
+
+| 대상 | 할 일 | 확인 | 고치는 법 |
+| --- | --- | --- | --- |
+| docs 저장소 | `domain/`을 쓰지 않는다. implement도 더 가져오지 않는다 | `ls domain/*.md` | 숨은 약속(기한, 반드시 사람이 처리하게 되는 조건, 금지)은 그 값을 바꾸는 기능 `spec.md`의 요구로, 식별·요청 규칙·판정 순서·금액 정의는 `contract.md`로 옮긴다. 요구와 겹치는 불변식은 하나만 남긴다. 내부 상태·전이·외부 응답 분류는 지운다. **약속을 먼저 옮기고 지운다** |
+| docs 저장소 | 계약 오류 표의 "앱이 할 일" 열은 "서버가 바꾸는 것과 바꾸지 않는 것"이다 | `grep -l '앱이 할 일' <feature_root>/*/contract.md` | 사용자에게 보여야 하는 결과는 `scenarios.md`로 옮기고, 다시 보낼지·몇 번·로그인하게 할지는 지운다. 요청 규칙은 "값의 규칙 · 어겼을 때 서버가 막는 것"으로 다시 쓴다 |
+| docs 저장소 | 기능 spec에 상대 플랫폼이 할 일, 내부 처리 방법, 화면 이동을 적지 않는다 | `<feature_root>/*/spec.md`·`scenarios.md`에서 "앱이·앱은"으로 시작하는 문장, 화면에서 화면으로 가는 문장 | 사용자가 보는 결과면 시나리오로 남기고, 상대의 의무나 처리 방법이면 지운다. 처리 방법이 적힌 요구는 기한과 결과로 다시 쓴다 |
+| docs 저장소 | `spec.md`에 "관련 엔티티" 절과 `## Clarifications`를 두지 않는다 | `grep -l '## 관련 엔티티\|## Clarifications' <feature_root>/*/spec.md` | "관련 엔티티"는 지운다. `## Clarifications`는 그 기능의 `interview.md` 끝으로 옮긴다 |
+| docs 저장소 | 용어집의 코드 식별자에는 계약·openapi에 나오는 이름만 적는다 | 코드 식별자를 `<feature_root>/*/contract.md`·`api/openapi.yaml`과 대조한다 | 내부 이름을 지운다 |
+| docs 저장소 | Domain 단계가 없어지고 두 검사가 Review 하나로 합쳐져, 그 전에 시작해 동결하지 않은 작업은 이어 갈 수 없다 | `grep -l '"Spec Review"' <feature_root>/*/workflow-checklist.json` 가운데 Freeze가 `completed`가 아닌 것 | 사용자에게 보이고, `init-checklist <F> --workflow feature --reset`으로 새로 시작할지 묻는다. `review-1.json`·`review-2.json`은 지워도 된다 |
+| 구현 저장소 | 공통 처리 문서가 있으면 설정이 가리켜야 Clarify와 Design Review가 읽는다 | 저장소에 공통 처리 규칙 문서가 있고 `config.json`에 `common_handling`이 없다 | `common_handling`에 그 문서의 경로(저장소 루트 기준)를 적는다 |
+
 ## 10.0.0
 
 | 대상 | 할 일 | 확인 | 고치는 법 |
 | --- | --- | --- | --- |
 | docs 저장소 | 의존 줄에는 major 태그만 적는다 | `grep -n '^- 의존:.*-v[0-9]*\.[0-9]' <feature_root>/*/spec.md` | `F01-v2.1`을 `F01-v2`로 고친다 |
-| docs 저장소 | 의존 줄이나 공유 문서(용어집, domain 문서, openapi)만 바뀐 기능은 동결할 때 재확인 기록이 있어야 한다 | 미리 할 것은 없다. 동결 때 `freeze`가 알린다 | CHANGELOG의 그 버전 항목에 `- 재확인: <무엇> — <결과와 근거>`를 적는다 |
+| docs 저장소 | 의존 줄만 바뀐 기능은 동결할 때 재확인 기록이 있어야 한다 | 미리 할 것은 없다. 동결 때 `freeze`가 알린다 | CHANGELOG의 그 버전 항목에 `- 재확인: <무엇> — <결과와 근거>`를 적는다 |
 
 ## 9.0.0
 
