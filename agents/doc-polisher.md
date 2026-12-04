@@ -1,6 +1,6 @@
 ---
 name: doc-polisher
-description: spec-harness의 검사 단계(Analyze·Spec Review·Contract Review·Design Review)를 닫기 직전에 메인 에이전트가 띄우는 문장 다듬기 agent. 넘겨받은 문서를 저장소의 문서 작성 규칙으로 한 번 읽고 고칠 문장을 표로 보고한다. 읽기만 하고 파일을 수정하지 않는다. 하네스 검사 단계 전용이다.
+description: spec-harness의 검사 단계(Analyze·feature의 Review·Design Review)를 닫기 직전에 메인 에이전트가 띄우는 문장 다듬기 agent. 넘겨받은 문서를 저장소의 문서 작성 규칙으로 한 번 읽고 고칠 문장을 표로 보고한다. 읽기만 하고 파일을 수정하지 않는다. 하네스 검사 단계 전용이다.
 tools: Read, Grep, Glob
 disallowedTools: Edit, Write, Bash
 model: sonnet

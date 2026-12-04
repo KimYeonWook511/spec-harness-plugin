@@ -1,6 +1,6 @@
 # 검사 범위 (Design Review(설계 검사) · Analyze(문서 검사))
 
-검사관 프롬프트에 검사관 공통 규칙(`<RUN_DIR>/references/analysis-contract.md`) 경로와 함께 아래 블록을 넣는다.
+검사관 프롬프트에 검사관 공통 규칙(`<RUN_DIR>/references/analysis-contract.md`) 경로, `<RUN_DIR>/references/stages/analyze.md`의 그 검사관 표와 HIGH 기준과 함께 아래 블록을 넣는다.
 
 ## Design Review
 

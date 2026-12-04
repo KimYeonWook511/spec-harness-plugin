@@ -17,7 +17,7 @@
 1. 변경 이유를 확인한다. 버그에서 시작했으면 "기능 spec이 이 경우를 뭐라고 하나"로 다시 가른다(`SKILL.md`). spec이 분명히 정했는데 코드가 다른 것이면 기능 변경이 아니라 구현 버그다.
 2. 새 작업 공간(worktree)을 만들고 `init-checklist <F> --workflow feature --reset`으로 checklist를 새로 만든다. 이전 버전 작업의 checklist는 무시 파일이라 남아 있으므로 그대로 쓰지 않는다. 끝나지 않은 작업의 checklist면 이 명령이 거절한다. 출력에 `dependency_updates`가 있으면 의존 기능에 새 major가 나와 있다고 알리고, 이번 변경에서 재확인도 함께 할지 사용자에게 묻는다.
 3. 시작 단계 앞의 단계를 `completed`로 두고, 그렇게 둔 이유(이번 변경이 건드리지 않음)를 사용자에게 알린다.
-4. 시작 단계부터 진행한다. 그 뒤의 검사는 다시 돌린다. Contract부터 시작했으면 Spec Review(spec 검사)는 다시 돌리지 않아도 된다 — `spec.md`·`scenarios.md`가 그대로면 Contract Review(계약 검사)가 닫힌다.
+4. 시작 단계부터 진행한다. 그 뒤의 Review(검사)는 다시 돌린다.
 5. Freeze(동결)에서 CHANGELOG에 원인과 플랫폼별로 기존 구현에서 고칠 것을 적는다.
 
 ## 재확인
