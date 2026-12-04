@@ -81,9 +81,9 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 ### 1. Import
 
-1. `<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 1~2를 따라 작업 공간(worktree)을 만든다.
+1. 사용자에게 가져올 버전과 이번 작업의 제목을 확인하고, `<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 1~2를 따라 작업 공간(worktree)을 만든다. 이름(`<name>`)과 구현 spec 폴더 이름은 `F01-v1-<작업 제목 slug>`이고, 종류(`<type>`) 기본값은 `feature`, 구현 버그 수정이면 `fix`다(예: `feature/F02-v1-order-create-api`).
 2. `python3 "<EXEC>" init-checklist <S> --workflow implement`. 출력은 `<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 3과 같이 다룬다.
-3. 사용자에게 가져올 버전을 확인하고 `python3 "<EXEC>" import-feature <S> --version F01-v1`. 출력을 이렇게 다룬다.
+3. `python3 "<EXEC>" import-feature <S> --version F01-v1`. 출력을 이렇게 다룬다.
    - `newer_versions`: 더 새 버전이 있다고 알리고 가져올 버전을 다시 확인한다.
    - `dependency_updates`: 의존 기능에 새 major가 나와 docs 저장소가 이 기능을 아직 맞춰 보지 않았다고 알린다. 사용자가 docs 저장소에 재확인을 요청하고 기다릴지, 이 버전으로 진행할지 고른다. 진행하면 `python3 "<EXEC>" apply-later <S> --version <latest>`로 기록한다.
    - `since_base`: 이 저장소가 이미 구현한 버전(`_archive`에서 가장 높은 버전)이 있으니 작업 종류는 새 버전 반영이다. `added`·`removed`·`changed`가 Scope의 범위가 된다. 기능을 구현 spec 여러 개로 나눠 일부만 구현했다면 사용자에게 확인하고 `--base <버전>`으로 다시 가져온다.

@@ -136,7 +136,7 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 
 `<RUN_DIR>/references/stages/specify.md`를 따른다. 다른 점:
 
-- 작업 공간(worktree) slug는 `F<번호>-<slug>`, spec 폴더는 `<F>`다. checklist는 `python3 "<EXEC>" init-checklist <F> --workflow feature`로 만든다. ADR 폴더와 형식은 이때 만들어지고 검사된다.
+- 작업 공간의 이름(`<name>`)은 `F<번호>-v<N>-<slug>`이고 종류(`<type>`) 기본값은 `feature`다(예: `feature/F01-v1-payment`). 기능 변경이면 `v<N>`은 `references/change.md`의 표로 예상한 버전이고, 동결 때 달라져도 이름은 고치지 않는다. spec 폴더는 `<F>`다. checklist는 `python3 "<EXEC>" init-checklist <F> --workflow feature`로 만든다. ADR 폴더와 형식은 이때 만들어지고 검사된다.
 - `spec.md`는 `<SKILL_DIR>/templates/spec.md`로 쓴다.
 - 엔티티 상태가 걸리면 `domain/<entity>.md` **초안**도 이 단계에서 쓴다(템플릿 `entity.md`). 위험영역이라 Spec Review가 봐야 한다.
 - 작성 전에 기존 결정과 부딪히는지 확인할 루트 문서는 `adr/`, `domain/`, `glossary.md`, 의존 기능의 동결본이다.

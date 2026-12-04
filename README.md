@@ -233,7 +233,7 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 | `feature_root` | docs 저장소의 기능 spec 폴더 위치 (기본 `features`) |
 | `upstream` | implement용. 구현을 다시 확인하지 않아도 되는 새 버전(minor)이 docs 저장소에 있을 때 `on_newer_compatible`이 `warn`(기본)이면 알리고 `block`이면 실행을 막는다 |
 | `methodologies` | 켤 방법론. `ddd`(도메인 규칙을 어디 둘지), `bdd`(시나리오를 검증 단위로) |
-| `workspace` | `mode`(`worktree` 기본 · `branch`), `base_ref`(기본은 저장소 기본 브랜치), `branch_pattern`·`worktree_pattern`(`<type>`·`<name>` 치환), `types`(허용할 작업 종류) |
+| `workspace` | `mode`(`worktree` 기본 · `branch`), `base_ref`(기본은 저장소 기본 브랜치), `branch_pattern`·`worktree_pattern`(`<type>`·`<name>` 치환), `types`(허용할 작업 종류). `types`가 비어 있고 최근 브랜치에도 정해진 형태가 없으면 feature·implement는 `feature/F01-v1-<작업 제목>`으로 짓는다 |
 | `merge.agent` | Root Sync 전에 에이전트가 머지하려 할 때: `ask`(기본) · `root_sync`(막음) · `deny`(모든 머지 막음) |
 
 ### 루트 ADR

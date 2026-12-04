@@ -4,7 +4,7 @@
 
 ## 작업 공간 준비 (Specify 맨 앞 — 한 번)
 
-1. **slug·type 확정**: 사용자의 한 줄 작업 설명에서 `<spec-name>` slug와 작업 종류(type)를 정한다. 종류 값은 설정(`.spec-harness/config.json`)의 `workspace.types`에서 고르고, 그 목록이 비어 있으면 **하네스가 값을 만들지 않고** 최근 브랜치 이름(`git branch -a`)에서 쓰이는 형태를 보거나 사용자에게 짧게 확인한다. spec 내용을 다 채우기 전에 *이름만* 먼저 정하는 것이다.
+1. **slug·type 확정**: 사용자의 한 줄 작업 설명에서 `<spec-name>` slug와 작업 종류(type)를 정한다. 종류 값은 설정(`.spec-harness/config.json`)의 `workspace.types`에서 고르고, 그 목록이 비어 있으면 **하네스가 값을 만들지 않고** 최근 브랜치 이름(`git branch -a`)에서 쓰이는 형태를 보거나 사용자에게 짧게 확인한다. `feature`·`implement`는 최근 브랜치에도 정해진 형태가 없으면 각 skill의 기본값을 쓴다. spec 내용을 다 채우기 전에 *이름만* 먼저 정하는 것이다.
 2. **작업 공간 생성·이동**: 설정의 `workspace`를 따른다.
    - `mode: "worktree"`(기본) — `worktree_pattern`이 정한 디렉터리에 작업 공간(worktree)을 만들고 그 안으로 이동한다. 메인 체크아웃을 건드리지 않아 작업이 섞이지 않는다.
    - `mode: "branch"` — 현재 체크아웃에서 브랜치만 새로 만들어 작업한다.
