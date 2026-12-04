@@ -10,7 +10,7 @@
 | `유동` 시나리오만 | 화면 안내 동작 조정 | Scenarios(시나리오 확정) | minor |
 | 계약의 뜻 | 플랫폼마다 오류를 다르게 읽음, 상태값 추가 | Contract(계약 작성) | major |
 | openapi 형태만 (`contract.md` 그대로) | 구현 저장소가 설계하며 필드·경로를 확정 | Contract | minor |
-| 의존 기능의 major나 공유 문서(`glossary.md`·`domain/`·`openapi.yaml`)가 바뀌어 맞춰 봤더니 고칠 문장이 없음 | 의존 기능이 `F03-v5`가 됨 | Freeze(동결). 아래 "재확인" | minor |
+| 의존 기능의 major나 공유 문서(`glossary.md`·`openapi.yaml`)가 바뀌어 맞춰 봤더니 고칠 문장이 없음 | 의존 기능이 `F03-v5`가 됨 | Freeze(동결). 아래 "재확인" | minor |
 
 ## 진행
 
