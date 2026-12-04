@@ -57,7 +57,7 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 | Design(설계) (앱) | 계약 형태가 확정된 버전을 가져왔다 | 메인 에이전트 |
 | Design Review · Analyze | CRITICAL은 고치거나 근거를 남기고 넘긴다, 검사한 뒤 문서 불변, 가져온 기능 spec(`upstream/`) 불변 | `close-review` · `close-analyze` |
 | Analyze | Design Review 이후 `spec.md`·`verification.md` 불변 | `close-analyze` |
-| Execution | 가져온 기능 spec 불변, major 새 버전(구현을 다시 확인해야 하는 변경) 없음, 가져온 뒤 분석이 낡지 않았다 | `preflight` |
+| Execution | 가져온 기능 spec 불변, major 새 버전(구현을 다시 확인해야 하는 변경)이 없거나 나중에 반영하기로 기록했다, 가져온 뒤 분석이 낡지 않았다 | `preflight` |
 
 ## 진행 상태 표
 
@@ -83,8 +83,11 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 1. `<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 1~2를 따라 작업 공간(worktree)을 만든다.
 2. `python3 "<EXEC>" init-checklist <S> --workflow implement`. 출력은 `<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 3과 같이 다룬다.
-3. 사용자에게 가져올 버전을 확인하고 `python3 "<EXEC>" import-feature <S> --version F01-v1`
-4. docs 저장소의 `CHANGELOG.md`에서 이 버전 항목을 읽어, 무엇이 바뀌었는지 사용자에게 알린다. 끝나면 Import를 `completed`로 둔다.
+3. 사용자에게 가져올 버전을 확인하고 `python3 "<EXEC>" import-feature <S> --version F01-v1`. 출력을 이렇게 다룬다.
+   - `newer_versions`: 더 새 버전이 있다고 알리고 가져올 버전을 다시 확인한다.
+   - `dependency_updates`: 의존 기능에 새 major가 나와 docs 저장소가 이 기능을 아직 맞춰 보지 않았다고 알린다. 사용자가 docs 저장소에 재확인을 요청하고 기다릴지, 이 버전으로 진행할지 고른다. 진행하면 `python3 "<EXEC>" apply-later <S> --version <latest>`로 기록한다.
+   - `since_base`: 이 저장소가 이미 구현한 버전(`_archive`에서 가장 높은 버전)이 있으니 작업 종류는 새 버전 반영이다. `added`·`removed`·`changed`가 Scope의 범위가 된다. 기능을 구현 spec 여러 개로 나눠 일부만 구현했다면 사용자에게 확인하고 `--base <버전>`으로 다시 가져온다.
+4. docs 저장소의 `CHANGELOG.md`에서 이 버전 항목을 읽어, 무엇이 바뀌었는지 사용자에게 알린다. `since_base`가 있으면 `changelog_versions`의 항목을 모두 읽는다. 끝나면 Import를 `completed`로 둔다.
 
 ### 2. Scope
 
@@ -129,6 +132,6 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 `<RUN_DIR>/references/stages/execution.md`·`pr-review.md`·`root-sync.md`를 따른다. 다른 점:
 
 - developer는 가져온 요구·시나리오·계약과 `verification.md`를 함께 받는다. `upstream/`은 고치지 않는다.
-- preflight가 `upstream/`이 그대로인지와 docs 저장소의 새 버전을 함께 본다. major 새 버전이 있으면 막히고, minor 새 버전은 `upstream_notes`로 알린다. 알림이 오면 사용자에게 전한다.
+- preflight가 `upstream/`이 그대로인지와 docs 저장소의 새 버전을 함께 본다. 이 기능의 major 새 버전이 있으면 막힌다. 사용자가 지금 다시 가져와 Scope부터 다시 볼지, 이 버전으로 마치고 다음 새 버전 반영 작업에서 할지 고른다. 뒤쪽이면 `apply-later <S> --version <버전>`으로 기록하고, 그 뒤로는 막지 않는다. 의존 기능의 major 새 버전과 minor 새 버전은 `upstream_notes`로 알린다. 알림이 오면 사용자에게 전한다.
+- PR 본문에 `upstream.json`의 `apply_later`에 있는 버전을 "나중에 반영할 버전"으로 적는다.
 - "명세를 먼저 커밋한다"에서 커밋하는 파일과 Root Sync에서 `_archive`로 옮기는 파일에 `upstream.json`·`upstream/`·`review-design.json`을 넣는다. 나중에 이 구현이 어느 버전을 기준으로 했는지 저장소 안에서 확인할 수 있다.
-- Root Sync가 끝나면 docs 저장소 `index.md`의 이 플랫폼 열을 구현한 버전으로 갱신하는 PR을 낼지 사용자에게 묻는다.

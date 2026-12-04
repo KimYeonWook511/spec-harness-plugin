@@ -23,6 +23,7 @@ JavaScript workflow(spec-harness:execute)로 옮겨갔고, execute.py는 **workf
   close-review    stages.json에 정의된 검사 단계를 확인하고 닫음 + fingerprint 기록
   freeze          기능 spec 동결 조건 확인, --tag면 버전 태그 생성
   import-feature  docs 저장소의 동결 태그에서 기능 spec을 upstream/으로 가져옴 (implement)
+  apply-later     가져온 것보다 새 버전을 나중에 반영하기로 기록 (implement)
   adr-setup       빠진 루트 ADR 설정을 만들고 형식을 검사 (init-checklist도 한다)
   adr-list        유효한 루트 ADR의 파일과 제목
   adr-start       Root Sync의 옛 ADR 검사를 시작 (기준 브랜치와 읽을 목록을 정함)
@@ -1346,6 +1347,30 @@ def newer_dependency_majors(docs: Path, spec_text: str) -> list[dict]:
     return found
 
 
+def feature_folder(docs: Path, feature_root: str, fid: str, tag: str) -> str | None:
+    listed = git_ops.run_git(str(docs), "ls-tree", "-r", "--name-only", tag).stdout.split("\n")
+    folders = {n.split("/")[1] for n in listed if n.startswith(f"{feature_root}/{fid}-") and n.count("/") >= 2}
+    return f"{feature_root}/{folders.pop()}" if len(folders) == 1 else None
+
+
+def feature_id_lines(docs: Path, tag: str, folder: str, fid: str) -> dict[str, set[str]]:
+    """그 버전의 spec·시나리오·계약에서 ID마다 그 ID가 나오는 줄."""
+    lines: dict[str, set[str]] = {}
+    for name in ("spec.md", "scenarios.md", "contract.md"):
+        for line in (text_at(docs, tag, f"{folder}/{name}") or "").splitlines():
+            for i in set(re.findall(rf"\b{fid}-[A-Z]+-\d+\b", line)):
+                lines.setdefault(i, set()).add(line.strip())
+    return lines
+
+
+def archived_versions(root: Path, fid: str) -> list[str]:
+    """이 저장소가 구현을 마치고 _archive로 옮긴 작업들이 가져왔던 이 기능의 버전."""
+    impl_root = instance_config.load_config(root).get("implement_root") or "docs/spec-harness/implementations"
+    found = {read_json(p).get("version") for p in (root / impl_root / "_archive").glob("*/upstream.json")}
+    return sorted((v for v in found if isinstance(v, str) and _parse_version(v) and _parse_version(v)[0] == fid),
+                  key=lambda t: _parse_version(t)[1:])
+
+
 def cmd_import_feature(args) -> int:
     """docs 저장소의 동결 태그에서 기능 spec을 가져와 <spec>/upstream/에 읽기 전용으로 둔다.
 
@@ -1363,18 +1388,18 @@ def cmd_import_feature(args) -> int:
         emit({"ok": False, "error": f"버전 형식이 아니다: {args.version} (예: F01-v1)"})
         return 1
     fid = parsed[0]
-    if args.version not in feature_tags(docs, fid):
-        emit({"ok": False, "error": f"docs 저장소에 태그 {args.version}가 없다. 동결된 버전만 가져온다.",
-              "available": feature_tags(docs, fid)})
+    tags = feature_tags(docs, fid)
+    if args.version not in tags or (args.base and args.base not in tags):
+        emit({"ok": False, "error": f"docs 저장소에 태그 {args.version if args.version not in tags else args.base}가 없다. "
+              "동결된 버전만 가져온다.", "available": tags})
         return 1
 
     feature_root = instance_config.load_config(docs).get("feature_root") or "features"
-    listed = git_ops.run_git(str(docs), "ls-tree", "-r", "--name-only", args.version).stdout.split("\n")
-    folders = sorted({n.split("/")[1] for n in listed if n.startswith(f"{feature_root}/{fid}-") and n.count("/") >= 2})
-    if len(folders) != 1:
-        emit({"ok": False, "error": f"{args.version}에서 {fid} 기능 폴더를 하나로 찾지 못했다.", "found": folders})
+    folder = feature_folder(docs, feature_root, fid, args.version)
+    if folder is None:
+        emit({"ok": False, "error": f"{args.version}에서 {fid} 기능 폴더를 하나로 찾지 못했다."})
         return 1
-    folder = f"{feature_root}/{folders[0]}"
+    listed = git_ops.run_git(str(docs), "ls-tree", "-r", "--name-only", args.version).stdout.split("\n")
     wanted = {f"{folder}/{n}": n for n in ("spec.md", "scenarios.md", "contract.md")}
     wanted.update({n: n for n in listed if n == "glossary.md" or (n.startswith("domain/") and n.endswith(".md"))})
     wanted.update({n: "openapi.yaml" for n in listed if n == "api/openapi.yaml"})
@@ -1410,34 +1435,85 @@ def cmd_import_feature(args) -> int:
             "imported_at": stamp()}
     if previous and previous != args.version:
         meta["previous_version"] = previous
+    out = {"ok": True, "version": args.version, "files": sorted(files), "previous_version": meta.get("previous_version"),
+           "newer_versions": [t for t in tags if _parse_version(t)[1:] > parsed[1:]],
+           "dependency_updates": newer_dependency_majors(docs, text_at(docs, args.version, f"{folder}/spec.md") or "")}
+
+    # 기준 버전: 이 저장소가 이미 구현한 버전. 그 뒤로 바뀐 것만 이번 작업의 범위다.
+    bases = archived_versions(root, fid)
+    base = args.base or (bases[-1] if bases else None)
+    if len(bases) > 1:
+        out["archived_versions"] = bases
+    if base and _parse_version(base)[1:] < parsed[1:]:
+        meta["base_version"] = base
+        old = feature_id_lines(docs, base, feature_folder(docs, feature_root, fid, base) or folder, fid)
+        new = feature_id_lines(docs, args.version, folder, fid)
+        out["since_base"] = {
+            "base": base,
+            "changelog_versions": [t for t in tags if _parse_version(base)[1:] < _parse_version(t)[1:] <= parsed[1:]],
+            "added": sorted(new.keys() - old.keys()), "removed": sorted(old.keys() - new.keys()),
+            "changed": sorted(i for i in new.keys() & old.keys() if new[i] != old[i])}
     spec_dir.mkdir(parents=True, exist_ok=True)
     write_json(meta_path, meta)
-    emit({"ok": True, "version": args.version, "files": sorted(files), "previous_version": meta.get("previous_version")})
+    emit(out)
+    return 0
+
+
+def cmd_apply_later(args) -> int:
+    """가져온 것보다 새 버전을 이번 작업에서 반영하지 않고 나중에 하기로 기록한다. preflight가 다시 묻지 않는다."""
+    meta_path = Path(args.spec_dir).resolve() / "upstream.json"
+    if not meta_path.exists():
+        emit({"ok": False, "error": f"upstream.json이 없다: {meta_path}"})
+        return 1
+    if _parse_version(args.version) is None:
+        emit({"ok": False, "error": f"버전 형식이 아니다: {args.version} (예: F01-v2)"})
+        return 1
+    meta = read_json(meta_path)
+    later = meta.setdefault("apply_later", [])
+    if args.version not in later:
+        later.append(args.version)
+    write_json(meta_path, meta)
+    emit({"ok": True, "apply_later": later})
     return 0
 
 
 def upstream_freshness(spec_dir: Path, root: Path) -> tuple[dict | None, list[str]]:
-    """(막을 오류, 알림). docs 저장소에 가져온 것보다 새 버전이 있는지 본다."""
+    """(막을 오류, 알림). docs 저장소에 이 기능이나 의존 기능의 새 버전이 있는지 본다.
+    apply-later로 나중에 반영하기로 기록한 버전은 다시 묻지 않는다."""
     meta_path = spec_dir / "upstream.json"
     if not meta_path.exists():
         return None, []
-    version = read_json(meta_path).get("version", "")
+    meta = read_json(meta_path)
+    version = meta.get("version", "")
+    later = set(meta.get("apply_later", []))
     parsed = _parse_version(version)
     docs, up, err = upstream_repo(root)
     if err or parsed is None:
         return None, [f"docs 저장소에서 새 버전을 확인하지 못했다: {err or version}"]
     fid, major, minor = parsed
+
+    notes = []
+    upstream_spec = spec_dir / "upstream" / "spec.md"
+    for d in newer_dependency_majors(docs, upstream_spec.read_text(encoding="utf-8") if upstream_spec.exists() else ""):
+        if d["latest"] not in later:
+            notes.append(f"의존 기능 {d['dependency']}에 major 새 버전 {d['latest']}가 있다. docs 저장소에서 {fid}를 다시 맞춰 봐야 한다. "
+                         f"사용자에게 알리고 apply-later --version {d['latest']}로 기록한다.")
+
     newer = [t for t in feature_tags(docs, fid) if _parse_version(t)[1:] > (major, minor)]
     if not newer:
-        return None, []
+        return None, notes
     latest = newer[-1]
+    top = f"{fid}-v{_parse_version(latest)[1]}"
+    if latest in later or top in later:
+        return None, notes + [f"{latest} 반영은 나중으로 미뤘다(가져온 것은 {version}). PR 본문에 적는다."]
     if _parse_version(latest)[1] > major:
-        return {"ok": False, "error": f"docs 저장소에 major 새 버전 {latest}가 있다(가져온 것은 {version}). 구현을 다시 확인해야 한다. "
-                "CHANGELOG에서 바뀐 것을 확인하고 import-feature로 다시 가져온 뒤 Scope부터 다시 본다."}, []
+        return {"ok": False, "error": f"docs 저장소에 major 새 버전 {latest}가 있다(가져온 것은 {version}). 사용자에게 고르게 한다: "
+                f"지금 import-feature로 다시 가져와 Scope부터 다시 보거나, 이 버전으로 마치고 다음 '새 버전 반영' 작업에서 반영한다"
+                f"(apply-later --version {top})."}, []
     note = f"docs 저장소에 minor 새 버전 {latest}가 있다(가져온 것은 {version})."
     if up.get("on_newer_compatible") == "block":
         return {"ok": False, "error": note + " 설정이 block이라 막는다. 다시 가져온 뒤 실행한다."}, []
-    return None, [note]
+    return None, notes + [note]
 
 
 def cmd_freeze(args) -> int:
@@ -1566,7 +1642,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_import = sub.add_parser("import-feature", help="docs 저장소의 동결 태그에서 기능 spec을 upstream/으로 가져옴")
     p_import.add_argument("spec_dir", help="구현 spec 디렉터리")
     p_import.add_argument("--version", required=True, help="예: F01-v1.1")
+    p_import.add_argument("--base", help="이 저장소가 이미 구현한 버전. 없으면 _archive에서 찾는다")
     p_import.set_defaults(func=cmd_import_feature)
+
+    p_later = sub.add_parser("apply-later", help="새 버전을 이번 작업에서 반영하지 않고 나중에 하기로 기록")
+    p_later.add_argument("spec_dir", help="구현 spec 디렉터리")
+    p_later.add_argument("--version", required=True, help="예: F01-v2")
+    p_later.set_defaults(func=cmd_apply_later)
 
     p_adr = sub.add_parser("adr-setup", help="빠진 루트 ADR 설정을 만들고 형식을 검사")
     p_adr.add_argument("--workflow", default="harness", help="stages.json의 workflow 이름")

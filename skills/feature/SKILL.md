@@ -57,7 +57,7 @@ description: 여러 저장소(서버·앱 등)가 한 제품을 만들 때, 공�
 ├─ adr/                      여러 플랫폼에 걸친 결정
 ├─ CHANGELOG.md              기능 버전 기록
 └─ <FEATURE_ROOT>/
-   ├─ index.md               기능 목록 + 플랫폼별 상태
+   ├─ index.md               기능 목록 + 버전·상태·의존
    └─ F01-<slug>/
       ├─ interview.md · spec.md · scenarios.md · contract.md
       ├─ review-1.json · review-2.json
