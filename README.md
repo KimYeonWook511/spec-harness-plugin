@@ -153,7 +153,7 @@ flowchart TB
 | [7 Contract](skills/feature/references/contract.md) | 계약을 쓴다 |
 | [8 Contract Review](skills/feature/references/review.md) | 검사관이 계약과 기능 spec이 서로 맞는지 검사한다 |
 | [9 Freeze](skills/feature/references/freeze.md) | 버전 태그를 붙여 동결한다 |
-| [기능 변경](skills/feature/references/change.md) | 동결한 기능 spec을 고쳐 새 버전을 낸다 |
+| [기능 변경](skills/feature/references/change.md) | 동결한 기능 spec을 고쳐 새 버전을 낸다. 기대는 기능이나 모든 기능이 함께 쓰는 문서(용어집, domain 문서, openapi)가 바뀐 뒤 이 기능이 그대로 맞는지 보는 재확인도 여기서 한다 |
 
 | implement 단계 | 하는 일 |
 | --- | --- |
