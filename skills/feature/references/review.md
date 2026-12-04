@@ -30,7 +30,7 @@
 
 ```
 검사 범위: 기능 spec (Spec Review)
-읽을 문서: <F>/spec.md, <F>/scenarios.md, <F>/interview.md, 이 기능이 쓰는 domain/<entity>.md, glossary.md
+읽을 문서: <F>/spec.md, <F>/scenarios.md, <F>/interview.md, glossary.md
 보지 않는 것: 계약, step·AC (아직 없다)
 ```
 
@@ -40,30 +40,30 @@
 | domain | 상태 전이가 닫혀 있나(들어갈 길과 나올 길). 식별이 분명한가. `유동`으로 둔 시나리오가 바뀌어도 구현이 틀려지지 않는가 |
 | access | 누가 무엇을 할 수 있고 무엇을 볼 수 있는지 빠짐없나. 요구가 가르려는 주체(사람·설치·호출자)를 지키는 쪽이 판별할 수단이 있나 |
 | concurrency | 같은 요청이 두 번, 서로 다른 요청이 동시에 올 때 결과가 정해졌나. 결과만 보고 방법은 묻지 않는다 |
-| rules | 플랫폼 내부(③)가 spec·시나리오에 섞였나. 관찰 지점이 로그·DB뿐인 시나리오가 있나 |
-| clarity | 측정 기준 없는 요구, 남은 마커, 용어 불일치(spec·domain·glossary 사이) |
+| rules | `feature/SKILL.md` "나누는 선" 5의 것이 spec·시나리오에 섞였나. 관찰 지점이 로그·DB뿐인 시나리오가 있나 |
+| clarity | 측정 기준 없는 요구, 남은 마커, 용어 불일치(spec·glossary 사이) |
 
 ### Contract Review
 
 ```
 검사 범위: 기능 계약 (Contract Review)
-읽을 문서: <F>/spec.md, <F>/scenarios.md, <F>/contract.md, api/openapi.yaml, 이 기능이 쓰는 domain/<entity>.md, glossary.md
+읽을 문서: <F>/spec.md, <F>/scenarios.md, <F>/contract.md, api/openapi.yaml, glossary.md
 보지 않는 것: 구현 설계
 ```
 
 | 검사관 | 질문 |
 | --- | --- |
 | traceability | spec의 모든 거절·상태가 계약에 오류 코드·상태값으로 있나. 요구 없는 계약 요소는 없나. `contract.md`와 `openapi.yaml`이 같은 것을 말하나 |
-| domain | 계약의 상태값이 domain의 상태·전이와 같은가 |
+| domain | 계약의 상태값이 spec·시나리오에 나오는 상태와 같은가 |
 | access | 엔드포인트별 "누가"가 spec과 같은가. 남의 데이터가 보이는 응답은 없나. 요구가 가르려는 주체를 서버가 요청에서 판별할 수 있나 |
 | concurrency | 요청 규칙(멱등·재시도·반영 지연)이 시나리오의 동시성 결과를 다 덮나 |
-| rules | 계약에 플랫폼 내부(③)가 새어 들었나(예: 락 방식, 캐시 키) |
-| clarity | 모든 오류에 앱이 할 일이 있나. 용어가 spec·glossary·contract·openapi에서 같은가 |
+| rules | 계약에 "나누는 선" 5의 것이나 받은 쪽이 할 일이 새어 들었나 |
+| clarity | 모든 오류에 서버가 바꾸는 것과 바꾸지 않는 것이 있나. 용어가 spec·glossary·contract·openapi에서 같은가 |
 
 ## 닫은 뒤
 
 검사가 끝난 뒤 검사 대상 문서를 고쳤을 때 `--edited`로 닫는 조건은 `analyze.md`의 "게이트·종료"와 같다.
 
-`close-review`가 검사 대상 문서의 문서 해시를 결과 파일에 남기고 그 단계를 `completed`로 둔다. Contract Review는 Spec Review 이후 `spec.md`·`scenarios.md`가 바뀌었으면 닫히지 않는다 — 계약을 만들다 요구를 고쳤다면 Spec Review부터 다시 돌린다. domain·glossary는 그 사이 Domain(도메인 확정) 단계가 확정하므로 바뀌어도 된다.
+`close-review`가 검사 대상 문서의 문서 해시를 결과 파일에 남기고 그 단계를 `completed`로 둔다. Contract Review는 Spec Review 이후 `spec.md`·`scenarios.md`가 바뀌었으면 닫히지 않는다 — 계약을 만들다 요구를 고쳤다면 Spec Review부터 다시 돌린다. glossary는 그 사이 Contract 단계가 용어를 더하므로 바뀌어도 된다.
 
 닫은 결과(고친 항목, 근거를 남기고 넘긴 항목과 그 근거)를 사용자에게 보고하고 다음 단계로 간다.
