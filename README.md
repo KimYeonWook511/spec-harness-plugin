@@ -19,6 +19,7 @@
 | 끝난 작업의 실행 기록에서 반복되는 실패 찾기 | [`/spec-harness:retro`](skills/retro/SKILL.md) | 규칙 수정 제안 |
 | 저장소의 설계 결정 기록(루트 ADR)이 지금 코드와 맞는지 검사하고 낡은 것 고치기 | [`/spec-harness:adr-lint`](skills/adr-lint/SKILL.md) | ADR만 고치는 PR |
 | 흐름과 내가 개입할 지점 안내 | [`/spec-harness:guide`](skills/guide/SKILL.md) | |
+| 플러그인을 업데이트한 뒤 저장소의 설정과 문서를 새 버전에 맞추기 | [`/spec-harness:update`](skills/update/SKILL.md) | 고친 설정과 문서 |
 
 기능 spec은 모든 저장소가 함께 지킬 내용을, 구현 spec은 그것을 한 저장소에서 만드는 방법을, 내부 spec은 기능 spec 없이 한 저장소 안에서 하는 작업을 정한다. 자세한 뜻은 [용어](skills/run/SKILL.md#용어)에 있다.
 
@@ -209,7 +210,9 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 }
 ```
 
-새 버전은 설치한 저장소의 세션에서 `/plugin marketplace update KimYeonWook511-harness`로 받고 `/reload-plugins`로 적용한다.
+새 버전은 설치한 저장소의 세션에서 `/plugin marketplace update KimYeonWook511-harness`로 받고 `/reload-plugins`로 적용한다. 팀 공유로 설치했으면 저장소마다 따로 받는다.
+
+받은 뒤 `/spec-harness:update`로 그 저장소의 설정과 문서를 새 버전에 맞춘다. 맞추지 않았으면 작업을 시작할 때 알리고, 지금 맞출지 나중에 할지 묻는다. 버전마다 할 일은 [migrations.md](skills/update/migrations.md)에 있다.
 
 ---
 
@@ -241,6 +244,7 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 | `methodologies` | 켤 방법론. `ddd`(도메인 규칙을 어디 둘지), `bdd`(시나리오를 검증 단위로) |
 | `workspace` | `mode`(`worktree` 기본 · `branch`), `base_ref`(기본은 저장소 기본 브랜치), `branch_pattern`·`worktree_pattern`(`<type>`·`<name>` 치환), `types`(허용할 작업 종류). `types`가 비어 있고 최근 브랜치에도 정해진 형태가 없으면 feature·implement는 `feature/F01-v1-<작업 제목>`으로 짓는다 |
 | `merge.agent` | Root Sync 전에 에이전트가 머지하려 할 때: `ask`(기본) · `root_sync`(막음) · `deny`(모든 머지 막음) |
+| `plugin_version` | 이 저장소를 맞춘 플러그인 버전. `/spec-harness:update`가 적고, 처음 쓰는 저장소면 작업을 시작할 때 적는다 |
 
 ### 루트 ADR
 
@@ -259,6 +263,7 @@ docs 저장소의 로컬 경로처럼 머신마다 다른 값을 둔다. worktre
 | 키 | 뜻 |
 | --- | --- |
 | `docs_repo` | implement가 기능 spec을 가져오는 docs 저장소의 절대경로. `execute.py set-docs-repo <경로>`로 기록한다 |
+| `update_later` | 이 버전에 맞추는 것을 나중에 하기로 했다. 이 머신에서는 다음 버전을 설치할 때까지 다시 묻지 않는다 |
 
 ### `.gitignore`
 
@@ -282,7 +287,7 @@ docs 저장소는 `/.spec-harness/run/`과 `features/*/workflow-checklist.json`�
 
 | 경로 | 내용 |
 | --- | --- |
-| `skills/` | run · feature · implement · adr-lint · retro · guide |
+| `skills/` | run · feature · implement · adr-lint · retro · guide · update |
 | `workflows/execute.js` | 실행 워크플로 |
 | `agents/` | 검사관 6 (`analyzer-*`), 문장 다듬기 (`doc-polisher`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
 | `methodologies/` | 켜서 쓰는 방법론 (`ddd`, `bdd`) |

@@ -22,7 +22,9 @@ git log --format='%h %s%n%b' $LAST..main
 | `feat`가 있다 | minor |
 | 그 밖 | patch |
 
-`!`가 빠진 커밋이 없는지 본다. 이 플러그인을 쓰는 저장소가 업데이트를 받은 뒤 아무것도 고치지 않았는데 전에 통과하던 명령·검사가 막히거나, 설정 키·명령·파일 위치를 바꿔야 하면 major다. 빠졌으면 사용자에게 알리고, 4의 "업그레이드하면 할 일"에 그 내용을 적는다.
+`!`가 빠진 커밋이 없는지 본다. 이 플러그인을 쓰는 저장소가 업데이트를 받은 뒤 아무것도 고치지 않았는데 전에 통과하던 명령·검사가 막히거나, 설정 키·명령·파일 위치를 바꿔야 하면 major다. 빠졌으면 사용자에게 알린다.
+
+업데이트한 저장소가 고쳐야 하는 것이 있으면 `skills/update/migrations.md` 맨 위에 그 버전 절을 쓰고, 이 버전 PR에 함께 넣는다. major가 아니어도 그렇다.
 
 ---
 
@@ -34,7 +36,7 @@ git log --format='%h %s%n%b' $LAST..main
 
 ## 3. 버전 PR을 만든다
 
-`release-<버전>` 브랜치에서 `.claude-plugin/plugin.json`의 `version`만 바꾼다.
+`release-<버전>` 브랜치에서 `.claude-plugin/plugin.json`의 `version`을 바꾼다.
 
 - 커밋 제목: `chore: 버전을 <버전>으로 올린다`. major면 `chore!:`로 쓰고 본문에 `BREAKING CHANGE:`와 업그레이드하면 할 일을 적는다.
 - 마지막 태그 뒤 머지할 PR이 아직 남았으면 이 PR은 열어 두고 맨 마지막에 머지한다.
@@ -50,7 +52,7 @@ git log --format='%h %s%n%b' $LAST..main
 
 ## 업그레이드하면 할 일
 
-- major일 때만 둔다. 무엇이 막히고 어떻게 고치는지 적는다.
+- `migrations.md`에 이 버전 절이 있을 때만 둔다. 그 절을 옮기고 `/spec-harness:update`로 점검할 수 있다고 적는다.
 
 ## 바뀐 것
 

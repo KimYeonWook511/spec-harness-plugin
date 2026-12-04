@@ -54,6 +54,8 @@ DEFAULTS: dict = {
         # 허용하는 작업 종류. 비어 있으면 하네스가 값을 정하지 않고 사용자에게 확인한다.
         "types": [],
     },
+    # 이 저장소를 맞춘 플러그인 버전. update skill이 기록한다.
+    "plugin_version": None,
 }
 
 # 플러그인이 싣고 있는 기본 템플릿 위치(이 스크립트 기준).
@@ -62,6 +64,10 @@ BUILTIN_TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "s
 # 방법론 선언이 사는 곳. 이 스크립트는 skills/run/scripts/ 아래이므로 플러그인 루트는 세 단계 위다.
 PLUGIN_DIR = Path(__file__).resolve().parents[3]
 METHODOLOGY_DIR = PLUGIN_DIR / "methodologies"
+
+
+def installed_version() -> str:
+    return json.loads((PLUGIN_DIR / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
 
 
 def resolve_template_dir(root_path: Path, config: dict) -> tuple[Path, list[str]]:
