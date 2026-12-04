@@ -1497,8 +1497,8 @@ def cmd_import_feature(args) -> int:
         emit({"ok": False, "error": f"{args.version}에서 {fid} 기능 폴더를 하나로 찾지 못했다."})
         return 1
     listed = git_ops.run_git(str(docs), "ls-tree", "-r", "--name-only", args.version).stdout.split("\n")
-    wanted = {f"{folder}/{n}": n for n in ("spec.md", "scenarios.md", "contract.md")}
-    wanted.update({n: n for n in listed if n == "glossary.md" or (n.startswith("domain/") and n.endswith(".md"))})
+    wanted = {f"{folder}/{n}": n for n in ("spec.md", "scenarios.md", "contract.md", "interview.md")}
+    wanted.update({n: n for n in listed if n == "glossary.md"})
     wanted.update({n: "openapi.yaml" for n in listed if n == "api/openapi.yaml"})
 
     dest = spec_dir / "upstream"
