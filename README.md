@@ -157,7 +157,7 @@ flowchart TB
 
 | implement 단계 | 하는 일 |
 | --- | --- |
-| [1 Import](skills/implement/SKILL.md#1-import) | 동결된 기능 spec의 버전을 가져온다 |
+| [1 Import](skills/implement/SKILL.md#1-import) | 동결된 기능 spec의 버전을 가져온다. 이 저장소가 이미 구현한 버전이 있으면 그 뒤로 바뀐 요구와 시나리오를 알려 준다 |
 | [2 Scope](skills/implement/SKILL.md#2-scope) | 이번 PR이 맡을 요구를 정하고, 화면이 있으면 정상 흐름을 먼저 정한다 |
 | [3 Clarify](skills/implement/SKILL.md#3-clarify) | 가져온 요구에서 거꾸로 거슬러 오며 이 저장소 안의 세부와 예외를 정한다 |
 | [4 Verification](skills/implement/references/verification.md) | 가져온 시나리오마다 무엇으로 확인할지 정한다 |
