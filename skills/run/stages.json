@@ -47,7 +47,8 @@
         }
       }
     },
-    "frozen_docs": ["spec.md", "scenarios.md#불변", "contract.md"]
+    "frozen_docs": ["spec.md", "scenarios.md#불변", "contract.md"],
+    "compare_ignore": { "spec.md": "^- 의존:" }
   },
   "implement": {
     "stages": [

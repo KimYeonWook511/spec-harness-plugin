@@ -92,6 +92,7 @@ def load_stage_set(name) -> dict | None:
     stages: 순서대로의 단계 / execution: 실행 게이트 단계 / set_stage: `set-stage`로 갱신할 수 있는 단계
     reviews: 검사 단계별 결과 파일·판정 대상 문서(`/`로 시작하면 저장소 루트 기준)·앞 검사 이후 바뀌면 안 되는 문서
     frozen_docs: 동결 대상 문서. 바뀌면 major 버전이어야 한다
+    compare_ignore: 문서별로 검사 지문과 버전 판정에서 빼는 줄(정규식)
     """
     if not isinstance(name, str):
         return None
@@ -574,8 +575,11 @@ def cmd_init_checklist(args) -> int:
     spec_dir.mkdir(parents=True, exist_ok=True)
     write_json(path, {"workflow": args.workflow, "status": "drafting", "items": items})
     notes = instance_config.load_config(git_toplevel(spec_dir) or Path.cwd())["_notes"]
+    spec_md = spec_dir / "spec.md"
+    updates = newer_dependency_majors(git_toplevel(spec_dir) or Path.cwd(), spec_md.read_text(encoding="utf-8")) \
+        if args.workflow == "feature" and spec_md.exists() else []
     emit({"ok": True, "path": str(path), "created": True, "stages": len(items), "adr_setup": adr,
-          **({"config_notes": notes} if notes else {})})
+          **({"config_notes": notes} if notes else {}), **({"dependency_updates": updates} if updates else {})})
     return 0
 
 
@@ -861,7 +865,8 @@ def cmd_start_review(args) -> int:
     if pending:
         emit({"ok": False, "error": f"'{args.stage}' 앞 단계가 끝나지 않았다.", "incomplete": pending})
         return 1
-    fingerprint = doc_fingerprint(spec_dir, git_toplevel(spec_dir) or spec_dir, review["docs"])
+    fingerprint = doc_fingerprint(spec_dir, git_toplevel(spec_dir) or spec_dir, review["docs"],
+                                  stage_set.get("compare_ignore"))
     ts = stamp()
     for item in checklist["items"]:
         if item.get("title") == args.stage:
@@ -876,7 +881,7 @@ def cmd_start_review(args) -> int:
 
 
 def inspection_check(spec_dir: Path, checklist: dict, stage: str, result_path: Path,
-                     current: dict, edited: str) -> tuple[dict | None, dict | None]:
+                     current: dict, edited: str, ignore: dict | None = None) -> tuple[dict | None, dict | None]:
     """(오류, 검사 뒤 수정 기록). 검사가 본 문서와 지금 문서가 같은지, 결과가 고정 뒤에 쓰였는지 본다."""
     item = next((it for it in checklist.get("items", []) if it.get("title") == stage), {})
     inspected = item.get("inspected_fingerprint")
@@ -886,7 +891,7 @@ def inspection_check(spec_dir: Path, checklist: dict, stage: str, result_path: P
     # 문서를 고친 뒤 고정을 다시 하는 길을 막는다. 결과는 고정 뒤에 쓰여야 한다.
     if result_path.stat().st_mtime < datetime.fromisoformat(item["inspected_at"]).timestamp():
         return {"ok": False, "error": f"{result_path.name}이 검사 대상을 고정하기 전에 쓰였다. 검사를 다시 돌려라."}, None
-    changed = changed_keys(inspected, current)
+    changed = drop_legacy_matches(changed_keys(inspected, current), inspected, spec_dir, ignore)
     if not changed:
         return None, None
     if not edited.strip():
@@ -968,16 +973,54 @@ def git_toplevel(start: Path) -> Path | None:
     return Path(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
 
 
-def doc_fingerprint(base: Path, root: Path, patterns: list[str]) -> dict:
-    """패턴에 걸리는 문서들의 내용 해시. `/`로 시작하는 패턴은 저장소 루트 기준, 나머지는 base 기준이다."""
+def short_hash(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:12]
+
+
+def without_lines(text: str, pattern: str) -> str:
+    return "".join(line for line in text.splitlines(keepends=True) if not re.match(pattern, line))
+
+
+def doc_fingerprint(base: Path, root: Path, patterns: list[str], ignore: dict | None = None) -> dict:
+    """패턴에 걸리는 문서들의 내용 해시. `/`로 시작하는 패턴은 저장소 루트 기준, 나머지는 base 기준이다.
+    ignore(키 → 줄 정규식)에 걸리는 줄은 해시에서 뺀다."""
     digest = {}
     for pat in patterns:
         anchor, rel = (root, pat[1:]) if pat.startswith("/") else (base, pat)
         for path in sorted(anchor.glob(rel)):
             if path.is_file():
                 key = ("/" + path.relative_to(root).as_posix()) if pat.startswith("/") else path.relative_to(base).as_posix()
-                digest[key] = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+                data = path.read_bytes()
+                if (ignore or {}).get(key):
+                    data = without_lines(data.decode("utf-8"), ignore[key]).encode("utf-8")
+                digest[key] = short_hash(data)
     return digest
+
+
+def with_lines_from(text: str, source: str, pattern: str) -> str | None:
+    """text에서 pattern에 걸리는 줄을 source의 같은 순서 줄로 바꾼다. 줄 수가 다르면 None."""
+    theirs = [line for line in source.splitlines(keepends=True) if re.match(pattern, line)]
+    mine = text.splitlines(keepends=True)
+    if len(theirs) != sum(1 for line in mine if re.match(pattern, line)):
+        return None
+    it = iter(theirs)
+    return "".join(next(it) if re.match(pattern, line) else line for line in mine)
+
+
+def drop_legacy_matches(changed: list[str], recorded: dict, base: Path, ignore: dict | None,
+                        before: dict | None = None) -> list[str]:
+    """ignore가 생기기 전의 지문(파일 전체 해시)으로 남은 기록이 지금 문서와 맞으면 바뀐 것으로 치지 않는다.
+    before(키 → 직전 태그의 본문)가 있으면 무시하는 줄만 그 본문의 것으로 되돌려 맞춰 본다."""
+    kept = []
+    for key in changed:
+        pat, path = (ignore or {}).get(key), base / key
+        if pat and key in recorded and path.is_file():
+            text = path.read_text(encoding="utf-8")
+            restored = with_lines_from(text, before[key], pat) if (before or {}).get(key) is not None else None
+            if recorded[key] in {short_hash(text.encode("utf-8")), restored and short_hash(restored.encode("utf-8"))}:
+                continue
+        kept.append(key)
+    return kept
 
 
 def matches_any(key: str, patterns: list[str]) -> bool:
@@ -993,11 +1036,13 @@ def matches_any(key: str, patterns: list[str]) -> bool:
 
 def unchanged_since_problem(spec_dir: Path, root: Path, stage_set: dict, review: dict) -> dict | None:
     """앞 검사가 본 문서가 그 뒤 바뀌었으면 앞 검사부터 다시 돌아야 한다."""
+    ignore = stage_set.get("compare_ignore")
     for prev, docs in review.get("unchanged_since", {}).items():
         prev_path = spec_dir / stage_set["reviews"][prev]["file"]
         recorded = read_json(prev_path).get("fingerprint", {}) if prev_path.exists() else {}
-        changed = changed_keys({k: v for k, v in recorded.items() if matches_any(k, docs)},
-                               doc_fingerprint(spec_dir, root, docs))
+        recorded = {k: v for k, v in recorded.items() if matches_any(k, docs)}
+        changed = drop_legacy_matches(changed_keys(recorded, doc_fingerprint(spec_dir, root, docs, ignore)),
+                                      recorded, spec_dir, ignore)
         if changed:
             return {"ok": False, "error": f"'{prev}'를 닫은 뒤 바뀐 문서가 있다. 바뀐 문서로 '{prev}'를 다시 돌려 닫아라.",
                     "changed": changed}
@@ -1071,8 +1116,9 @@ def cmd_close_review(args) -> int:
     if not isinstance(findings, list):
         emit({"ok": False, "error": f"{review['file']}의 findings가 목록이 아니다."})
         return 1
-    current = doc_fingerprint(spec_dir, root, review["docs"])
-    bad, edited = inspection_check(spec_dir, checklist, args.stage, result_path, current, args.edited)
+    ignore = stage_set.get("compare_ignore")
+    current = doc_fingerprint(spec_dir, root, review["docs"], ignore)
+    bad, edited = inspection_check(spec_dir, checklist, args.stage, result_path, current, args.edited, ignore)
     if bad:
         emit(bad)
         return 1
@@ -1107,6 +1153,18 @@ def _parse_version(tag: str):
     return (m.group(1), int(m.group(2)), int(m.group(3) or 0)) if m else None
 
 
+def changelog_entry(text: str, version: str) -> str | None:
+    """CHANGELOG에서 `## <version>` 항목의 본문. 없으면 None."""
+    m = re.search(rf"^## {re.escape(version)}\b.*?(?=^## |\Z)", text, re.M | re.S)
+    return m.group(0) if m else None
+
+
+def dependency_tags(spec_text: str) -> list[str]:
+    """기능 spec의 `- 의존:` 줄에 적힌 태그."""
+    line = re.search(r"^- 의존:(.*)$", spec_text, re.M)
+    return re.findall(r"F\d+-v\d+(?:\.\d+)?", line.group(1) if line else "")
+
+
 def invariant_rows(text: str) -> list[str]:
     """표에서 `불변`으로 표시한 행만 모은다. 순서는 뜻이 아니므로 정렬한다."""
     rows = []
@@ -1118,18 +1176,26 @@ def invariant_rows(text: str) -> list[str]:
     return sorted(rows)
 
 
-def frozen_changes(spec_dir: Path, root: Path, frozen_docs: list[str], tag: str) -> list[str]:
-    """태그 이후 바뀐 동결 대상. `파일#불변`은 그 파일의 불변 행만 비교한다."""
+def text_at(root: Path, tag: str, rel: str) -> str | None:
+    r = git_ops.run_git(str(root), "show", f"{tag}:{rel}")
+    return r.stdout if r.returncode == 0 else None
+
+
+def frozen_changes(spec_dir: Path, root: Path, frozen_docs: list[str], tag: str, ignore: dict | None = None) -> list[str]:
+    """태그 이후 바뀐 동결 대상. `파일#불변`은 그 파일의 불변 행만, ignore에 있는 파일은 그 줄을 빼고 비교한다."""
     changed = []
     for entry in frozen_docs:
         name, _, part = entry.partition("#")
         rel = (spec_dir / name).relative_to(root).as_posix()
+        path = root / rel
+        new_text = path.read_text(encoding="utf-8") if path.exists() else ""
         if part == "불변":
-            old = git_ops.run_git(str(root), "show", f"{tag}:{rel}")
-            path = root / rel
-            new_text = path.read_text(encoding="utf-8") if path.exists() else ""
-            if invariant_rows(old.stdout if old.returncode == 0 else "") != invariant_rows(new_text):
+            if invariant_rows(text_at(root, tag, rel) or "") != invariant_rows(new_text):
                 changed.append(f"{name}의 불변 시나리오")
+        elif (ignore or {}).get(name):
+            old = text_at(root, tag, rel)
+            if old is None or without_lines(old, ignore[name]) != without_lines(new_text, ignore[name]):
+                changed.append(name)
         elif git_ops.run_git(str(root), "diff", "--quiet", tag, "--", rel).returncode != 0:
             changed.append(name)
     return changed
@@ -1145,6 +1211,17 @@ def freeze_problems(spec_dir: Path, root: Path, stage_set: dict, version: str) -
     if not spec_dir.name.startswith(fid + "-"):
         problems.append(f"버전의 기능 번호({fid})가 폴더 이름({spec_dir.name})과 다르다.")
 
+    tags = [t for t in git_ops.run_git(str(root), "tag", "-l", f"{fid}-v*").stdout.split() if _parse_version(t)]
+    latest = max(tags, key=lambda t: _parse_version(t)[1:]) if tags else None
+    ignore = stage_set.get("compare_ignore")
+    before = {k: text_at(root, latest, (spec_dir / k).relative_to(root).as_posix())
+              for k in (ignore or {})} if latest else None
+
+    changelog = root / "CHANGELOG.md"
+    entry = changelog_entry(changelog.read_text(encoding="utf-8") if changelog.exists() else "", version)
+    rechecked = entry is not None and re.search(r"^- 재확인:\s*\S", entry, re.M) is not None
+    recheck_hint = f"재확인하고 CHANGELOG의 '## {version}' 항목에 '- 재확인: <무엇> — <결과와 근거>'를 적는다."
+
     reviews = stage_set.get("reviews", {})
     for title, review in reviews.items():
         path = spec_dir / review["file"]
@@ -1157,12 +1234,16 @@ def freeze_problems(spec_dir: Path, root: Path, stage_set: dict, version: str) -
         docs = inherited or review["docs"]
         if inherited:
             recorded = {k: v for k, v in recorded.items() if matches_any(k, inherited)}
-        changed = changed_keys(recorded, doc_fingerprint(spec_dir, root, docs))
-        if changed:
+        changed = drop_legacy_matches(changed_keys(recorded, doc_fingerprint(spec_dir, root, docs, ignore)),
+                                      recorded, spec_dir, ignore, before)
+        # 모든 기능이 함께 쓰는 문서만 바뀌었으면 의존 기능이 바뀐 것과 같이 재확인으로 넘긴다.
+        if changed and all(k.startswith("/") for k in changed):
+            if not rechecked:
+                problems.append(f"'{title}'를 닫은 뒤 공유 문서가 바뀌었다: {', '.join(changed)}. " + recheck_hint)
+        elif changed:
             problems.append(f"'{title}'를 닫은 뒤 바뀐 문서가 있다: {', '.join(changed)}")
 
-    changelog = root / "CHANGELOG.md"
-    if not changelog.exists() or not re.search(rf"^## {re.escape(version)}\b", changelog.read_text(encoding="utf-8"), re.M):
+    if entry is None:
         problems.append(f"CHANGELOG.md에 '## {version}' 항목이 없다.")
     index = spec_dir.parent / "index.md"
     if not index.exists() or not re.search(rf"^\|\s*{fid}\s*\|", index.read_text(encoding="utf-8"), re.M):
@@ -1170,22 +1251,24 @@ def freeze_problems(spec_dir: Path, root: Path, stage_set: dict, version: str) -
 
     # 의존 기능은 먼저 동결돼 있어야 이 기능이 그 버전을 기준으로 삼을 수 있다.
     spec_md = spec_dir / "spec.md"
-    dep_line = re.search(r"^- 의존:(.*)$", spec_md.read_text(encoding="utf-8"), re.M) if spec_md.exists() else None
-    for dep in re.findall(r"F\d+-v\d+(?:\.\d+)?", dep_line.group(1) if dep_line else ""):
-        if git_ops.run_git(str(root), "rev-parse", "-q", "--verify", f"refs/tags/{dep}").returncode != 0:
+    deps = dependency_tags(spec_md.read_text(encoding="utf-8") if spec_md.exists() else "")
+    if latest and set(deps) != set(dependency_tags((before or {}).get("spec.md") or "")) and not rechecked:
+        problems.append(f"{latest} 이후 의존 줄이 바뀌었다. " + recheck_hint)
+    for dep in deps:
+        if "." in dep:
+            problems.append(f"의존 줄에는 major 태그만 적는다: {dep} → {dep.split('.')[0]}")
+        elif git_ops.run_git(str(root), "rev-parse", "-q", "--verify", f"refs/tags/{dep}").returncode != 0:
             problems.append(f"의존 기능 {dep}의 태그가 없다. 그 기능을 먼저 동결한다.")
 
     # 버전 규칙: 동결 문서의 뜻이 바뀌면 major, 그대로면 minor.
-    tags = [t for t in git_ops.run_git(str(root), "tag", "-l", f"{fid}-v*").stdout.split() if _parse_version(t)]
     if git_ops.run_git(str(root), "rev-parse", "-q", "--verify", f"refs/tags/{version}").returncode == 0:
         problems.append(f"태그 {version}가 이미 있다.")
     if not tags:
         if (major, minor) != (1, 0):
             problems.append(f"첫 동결은 {fid}-v1이어야 한다.")
     else:
-        latest = max(tags, key=lambda t: _parse_version(t)[1:])
         lmaj, lmin = _parse_version(latest)[1:]
-        changed_docs = frozen_changes(spec_dir, root, stage_set.get("frozen_docs", []), latest)
+        changed_docs = frozen_changes(spec_dir, root, stage_set.get("frozen_docs", []), latest, ignore)
         if (major, minor) == (lmaj + 1, 0):
             pass
         elif major == lmaj and minor == lmin + 1:
@@ -1250,6 +1333,17 @@ def cmd_set_docs_repo(args) -> int:
 def feature_tags(docs: Path, fid: str) -> list[str]:
     tags = [t for t in git_ops.run_git(str(docs), "tag", "-l", f"{fid}-v*").stdout.split() if _parse_version(t)]
     return sorted(tags, key=lambda t: _parse_version(t)[1:])
+
+
+def newer_dependency_majors(docs: Path, spec_text: str) -> list[dict]:
+    """의존 줄의 기능 중 docs 저장소에 더 새 major가 있는 것."""
+    found = []
+    for dep in dependency_tags(spec_text):
+        dfid, dmaj, _ = _parse_version(dep)
+        top = max((_parse_version(t)[1] for t in feature_tags(docs, dfid)), default=dmaj)
+        if top > dmaj:
+            found.append({"dependency": dep, "latest": f"{dfid}-v{top}"})
+    return found
 
 
 def cmd_import_feature(args) -> int:

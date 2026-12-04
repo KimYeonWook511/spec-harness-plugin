@@ -10,14 +10,24 @@
 | `유동` 시나리오만 | 화면 안내 동작 조정 | Scenarios(시나리오 확정) | minor |
 | 계약의 뜻 | 플랫폼마다 오류를 다르게 읽음, 상태값 추가 | Contract(계약 작성) | major |
 | openapi 형태만 (`contract.md` 그대로) | 구현 저장소가 설계하며 필드·경로를 확정 | Contract | minor |
+| 의존 기능의 major나 공유 문서(`glossary.md`·`domain/`·`openapi.yaml`)가 바뀌어 맞춰 봤더니 고칠 문장이 없음 | 의존 기능이 `F03-v5`가 됨 | Freeze(동결). 아래 "재확인" | minor |
 
 ## 진행
 
 1. 변경 이유를 확인한다. 버그에서 시작했으면 "기능 spec이 이 경우를 뭐라고 하나"로 다시 가른다(`SKILL.md`). spec이 분명히 정했는데 코드가 다른 것이면 기능 변경이 아니라 구현 버그다.
-2. 새 작업 공간(worktree)을 만들고 `init-checklist <F> --workflow feature --reset`으로 checklist를 새로 만든다. 이전 버전 작업의 checklist는 무시 파일이라 남아 있으므로 그대로 쓰지 않는다. 끝나지 않은 작업의 checklist면 이 명령이 거절한다.
+2. 새 작업 공간(worktree)을 만들고 `init-checklist <F> --workflow feature --reset`으로 checklist를 새로 만든다. 이전 버전 작업의 checklist는 무시 파일이라 남아 있으므로 그대로 쓰지 않는다. 끝나지 않은 작업의 checklist면 이 명령이 거절한다. 출력에 `dependency_updates`가 있으면 의존 기능에 새 major가 나와 있다고 알리고, 이번 변경에서 재확인도 함께 할지 사용자에게 묻는다.
 3. 시작 단계 앞의 단계를 `completed`로 두고, 그렇게 둔 이유(이번 변경이 건드리지 않음)를 사용자에게 알린다.
 4. 시작 단계부터 진행한다. 그 뒤의 검사는 다시 돌린다. Contract부터 시작했으면 Spec Review(spec 검사)는 다시 돌리지 않아도 된다 — `spec.md`·`scenarios.md`가 그대로면 Contract Review(계약 검사)가 닫힌다.
 5. Freeze(동결)에서 CHANGELOG에 원인과 플랫폼별로 기존 구현에서 고칠 것을 적는다.
+
+## 재확인
+
+의존 기능이나 공유 문서가 바뀐 뒤 이 기능이 그대로 맞는지 본다.
+
+1. 바뀐 ID와 용어를 뽑는다. 의존 기능이면 그 기능의 CHANGELOG 항목과 `git diff F03-v4 F03-v5`, 공유 문서면 그 문서의 diff다.
+2. 이 기능의 spec·시나리오·계약에서 그 ID와 용어를 찾아 읽고, 바뀐 뜻 때문에 틀려진 문장이 있는지 판단한다. ID 없이 뜻만 다시 적은 문장이 있으니 용어로도 찾는다.
+3. 틀려진 문장이 없으면 의존 줄만 고치고 CHANGELOG 항목에 `- 재확인: <무엇> — <결과와 근거>`를 적은 뒤 Freeze로 간다. 검사는 다시 돌리지 않는다.
+4. 틀려진 문장이 있으면 위 표에서 그 문장에 맞는 행으로 시작한다.
 
 ## 구현 저장소가 올린 계약 확정 받기
 
