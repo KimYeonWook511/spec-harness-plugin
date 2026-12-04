@@ -73,7 +73,7 @@ description: 여러 저장소(서버·앱 등)가 한 제품을 만들 때, 공�
    ├─ index.md               기능 목록 + 버전·상태·의존
    └─ F01-<slug>/
       ├─ interview.md · spec.md · scenarios.md · contract.md
-      ├─ review-1.json · review-2.json
+      ├─ review.json
       └─ workflow-checklist.json   진행 상태 (.gitignore)
 ```
 
@@ -88,10 +88,9 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 | Interview(인터뷰) | 찾은 것을 보이고 "이거다"라는 답을 받았다 | 사용자가 답해야 넘어간다 |
 | Clarify(모호함 해소) | 위험영역 마커 0 | 메인 에이전트 |
 | Scenarios(시나리오 확정) | 모든 요구·완료 기준에 관찰 가능한 시나리오 | 메인 에이전트 |
-| Spec Review(spec 검사) | CRITICAL은 고치거나 근거를 남기고 넘긴다 | `close-review` |
-| Contract Review(계약 검사) | CRITICAL은 고치거나 근거를 남기고 넘긴다 + Spec Review 이후 spec·시나리오 불변 | `close-review` |
-| 두 검사 | `start-review`로 고정한 문서가 닫을 때까지 그대로다(바뀌면 다시 검사, 또는 사용자 확인 뒤 `--edited`로 사유 기록) | `close-review` |
-| Freeze(동결) | 두 검사가 닫혔고 그 뒤 문서가 바뀌지 않았다, CHANGELOG·기능 목록에 항목이 있다, 버전 규칙을 지켰다, `spec.md`의 의존 기능이 major 태그로 있다, 의존 줄이나 공유 문서가 바뀌었으면 CHANGELOG에 재확인 기록이 있다 | `freeze` |
+| Review(검사) | CRITICAL은 고치거나 근거를 남기고 넘긴다. `start-review`로 고정한 문서가 닫을 때까지 그대로다(바뀌면 다시 검사, 또는 사용자 확인 뒤 `--edited`로 사유 기록) | `close-review` |
+| Freeze(동결) | openapi의 이 기능 경로가 `contract.md`와 같은 말을 한다 | 메인 에이전트 |
+| Freeze | 검사가 닫혔고 그 뒤 문서가 바뀌지 않았다, CHANGELOG·기능 목록에 항목이 있다, 버전 규칙을 지켰다, `spec.md`의 의존 기능이 major 태그로 있다, 의존 줄이 바뀌었으면 CHANGELOG에 재확인 기록이 있다 | `freeze` |
 | Freeze | 동결된다는 사실을 알리고 사용자가 진행을 밝혔다 | 사용자가 답해야 넘어간다 |
 | Freeze | 태그는 머지된 깨끗한 체크아웃에서만 | `freeze --tag` |
 
@@ -109,14 +108,13 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 | 명세 | Specify(명세 작성) |  |
 | 명세 | Clarify |  |
 | 명세 | Scenarios |  |
-| 명세 | Spec Review |  |
 | 계약 | Contract(계약 작성) |  |
-| 계약 | Contract Review |  |
+| 계약 | Review(검사) |  |
 | 동결 | Freeze |  |
 
 ## 흐름 — 새 기능
 
-`run`의 단계 파일을 쓸 때 단계 번호와 이름은 이렇게 바꿔 읽는다: Design(설계)·Analyze(문서 검사)가 맡던 계약 확정은 Contract로, 검사는 Spec Review·Contract Review로, 동결은 Freeze로. 구현 설계(DTO·테이블·화면)는 이 skill에서 다루지 않는다.
+`run`의 단계 파일을 쓸 때 단계 번호와 이름은 이렇게 바꿔 읽는다: Design(설계)·Analyze(문서 검사)가 맡던 계약 확정은 Contract로, 검사는 Review로, 동결은 Freeze로. 구현 설계(DTO·테이블·화면)는 이 skill에서 다루지 않는다.
 
 방법론은 `<RUN_DIR>/SKILL.md`의 "방법론 (opt-in)" 절차를 그대로 따른다(설정의 `methodologies`).
 
@@ -172,19 +170,15 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 - 화면 이름은 결과를 가리키는 데 필요한 만큼만 쓴다(예: "결제 결과 화면에 완료가 보인다"). 어느 화면에서 어디로 가는지는 구현 저장소가 정한다.
 - `불변`/`유동`은 템플릿 `scenarios.md`의 기준으로 가른다. "위험영역에 닿으면 `불변`이 기본"은 따르지 않는다. `불변`은 Freeze에서 동결된다.
 
-### 5. Spec Review
-
-`<SKILL_DIR>/references/review.md`를 따른다. spec 자체의 품질을 본다.
-
-### 6. Contract
+### 5. Contract
 
 `<SKILL_DIR>/references/contract.md`를 따른다.
 
-### 7. Contract Review
+### 6. Review
 
-`<SKILL_DIR>/references/review.md`를 따른다. 계약과 spec·관련 문서가 서로 맞는지 본다.
+`<SKILL_DIR>/references/review.md`를 따른다.
 
-### 8. Freeze
+### 7. Freeze
 
 `<SKILL_DIR>/references/freeze.md`를 따른다.
 
