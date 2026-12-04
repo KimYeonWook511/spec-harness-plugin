@@ -36,7 +36,7 @@ python3 "<EXEC>" plugin-version
 
 ## 2. 할 일을 모은다
 
-`migrations.md`에서 `recorded`보다 높고 `installed` 이하인 버전의 항목을 모은다. `recorded`가 없으면 모든 항목이다. `<feature_root>/index.md`(기본 `features/index.md`)가 있으면 docs 저장소, 없으면 구현 저장소로 보고 대상이 맞는 항목만 남긴다.
+`migrations.md`에서 `recorded`보다 높고 `installed` 이하인 버전의 항목을 **오래된 버전부터** 모은다. 여러 버전을 건너뛰어도 사이의 버전을 빼지 않는다. `recorded`가 없으면 모든 항목이다. `<feature_root>/index.md`(기본 `features/index.md`)가 있으면 docs 저장소, 없으면 구현 저장소로 보고 대상이 맞는 항목만 남긴다.
 
 ---
 
@@ -46,6 +46,8 @@ python3 "<EXEC>" plugin-version
 
 | 버전 | 할 일 | 이 저장소에서 찾은 곳 | 고치는 법 |
 | --- | --- | --- | --- |
+
+`migrations.md`에는 고쳐야 하는 것만 있다. 쓰는 법이 달라진 것은 `recorded` 뒤 버전부터 `installed`까지의 Release 노트(https://github.com/KimYeonWook511/spec-harness-plugin/releases)에 있다고 함께 알린다.
 
 저장소의 `CLAUDE.md`, `.claude/skills/`, 문서에 항목이 말하는 옛 이름이 남아 있으면 찾은 곳만 알린다. 저장소가 그 이름을 어떤 뜻으로 쓰는지 모르므로 고치지 않는다.
 

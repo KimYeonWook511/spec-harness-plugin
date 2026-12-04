@@ -1,6 +1,6 @@
 # 버전별로 저장소에서 할 일
 
-업데이트한 뒤 저장소가 고치지 않으면 막히거나 다르게 동작하는 것만 적는다. 새 버전마다 맨 위에 더한다.
+업데이트한 뒤 저장소가 고치지 않으면 막히거나 다르게 동작하는 것만 적는다. 새 버전마다 맨 위에 더한다. 여러 버전을 건너뛰는 저장소는 사이의 항목을 오래된 것부터 모두 하므로, 새 버전이 앞 버전 항목을 쓸모없게 만들거나 바꾸면 그 항목도 고친다.
 
 - **대상**: 모든 저장소 · docs 저장소 · 구현 저장소. **머신마다**면 커밋으로 전해지지 않아 사람마다 해야 한다.
 - 경로의 `<run_root>`·`<implement_root>`·`<feature_root>`는 `.spec-harness/config.json`의 값이고, 없으면 기본값(`docs/spec-harness/specs`·`docs/spec-harness/implementations`·`features`)이다. `<EXEC>`는 `SKILL.md`에 있고, 플러그인 `README.md`는 `<SKILL_DIR>/../../README.md`다.
