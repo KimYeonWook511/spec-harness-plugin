@@ -29,6 +29,7 @@ JavaScript workflow(spec-harness:execute)로 옮겨갔고, execute.py는 **workf
   adr-start       Root Sync의 옛 ADR 검사를 시작 (기준 브랜치와 읽을 목록을 정함)
   adr-check       옛 ADR 검사와 대체 표시가 맞는지 판정
   set-docs-repo   docs 저장소의 로컬 경로를 메인 체크아웃의 .spec-harness/local.json에 기록 (implement)
+  plugin-version  저장소를 맞춘 플러그인 버전과 설치된 버전을 비교하고, --record·--later로 기록
 
 설계 원칙:
   - 함수 기반: 셔틀 상태가 없고 각 서브커맨드가 한 번 실행되고 끝이므로 클래스가 불필요.
@@ -575,12 +576,15 @@ def cmd_init_checklist(args) -> int:
     ]
     spec_dir.mkdir(parents=True, exist_ok=True)
     write_json(path, {"workflow": args.workflow, "status": "drafting", "items": items})
-    notes = instance_config.load_config(git_toplevel(spec_dir) or Path.cwd())["_notes"]
+    root = git_toplevel(spec_dir) or Path.cwd()
+    notes = instance_config.load_config(root)["_notes"]
+    version = startup_version_notice(root, spec_dir)
     spec_md = spec_dir / "spec.md"
     updates = newer_dependency_majors(git_toplevel(spec_dir) or Path.cwd(), spec_md.read_text(encoding="utf-8")) \
         if args.workflow == "feature" and spec_md.exists() else []
     emit({"ok": True, "path": str(path), "created": True, "stages": len(items), "adr_setup": adr,
-          **({"config_notes": notes} if notes else {}), **({"dependency_updates": updates} if updates else {})})
+          **({"config_notes": notes} if notes else {}), **({"dependency_updates": updates} if updates else {}),
+          **({"plugin_version": version} if version else {})})
     return 0
 
 
@@ -1331,6 +1335,99 @@ def cmd_set_docs_repo(args) -> int:
     return 0
 
 
+def _version_tuple(v) -> tuple | None:
+    try:
+        return tuple(int(x) for x in str(v).split("."))
+    except ValueError:
+        return None
+
+
+def used_before(root: Path, config: dict, current: Path | None) -> bool:
+    """이 하네스로 작업한 흔적이 있나. 지금 만드는 spec 폴더는 흔적으로 치지 않는다."""
+    path = instance_config.config_path(root)
+    raw = read_json(path) if path.exists() else {}
+    if "spec_root" in raw or "path" in (raw.get("upstream") or {}) or (root / "docs/specs").is_dir():
+        return True
+    for key in ("run_root", "implement_root"):
+        folder = root / config[key]
+        if folder.is_dir() and any(p.resolve() != current for p in folder.iterdir()):
+            return True
+    return bool(git_ops.run_git(str(root), "tag", "-l", "F*-v*").stdout.strip())
+
+
+def plugin_version_status(root: Path, current: Path | None = None) -> dict:
+    """저장소를 맞춘 버전(config.json)과 설치된 플러그인 버전을 비교한다.
+
+    state: same · new(이 하네스를 처음 쓰는 저장소) · unrecorded(써 왔지만 기록이 없다) ·
+    behind(저장소가 더 옛 버전) · ahead(설치된 플러그인이 더 옛 버전).
+    """
+    installed = instance_config.installed_version()
+    config = instance_config.load_config(root)
+    recorded = config.get("plugin_version")
+    out = {"installed": installed, "recorded": recorded}
+    if recorded == installed:
+        return {**out, "state": "same"}
+    if recorded is None:
+        state = "unrecorded" if used_before(root, config, current) else "new"
+    else:
+        r, i = _version_tuple(recorded), _version_tuple(installed)
+        state = "ahead" if r is not None and i is not None and r > i else "behind"
+    if state == "ahead":
+        return {**out, "state": state}
+    local = local_json_path(root)
+    later = read_json(local).get("update_later") if local.exists() else None
+    return {**out, "state": state, "later": later == installed}
+
+
+def local_json_path(root: Path) -> Path:
+    return (main_checkout(root) or root) / instance_config.LOCAL_RELPATH
+
+
+def record_plugin_version(root: Path) -> Path:
+    path = instance_config.config_path(root)
+    data = read_json(path) if path.exists() else {}
+    data["plugin_version"] = instance_config.installed_version()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_json(path, data)
+    local = local_json_path(root)
+    if local.exists():
+        ld = read_json(local)
+        if ld.pop("update_later", None) is not None:
+            write_json(local, ld)
+    return path
+
+
+def startup_version_notice(root: Path, spec_dir: Path) -> dict | None:
+    """작업을 시작할 때 알릴 버전 상태. 처음 쓰는 저장소면 지금 버전을 기록한다."""
+    st = plugin_version_status(root, spec_dir)
+    if st["state"] == "same" or st.get("later"):
+        return None
+    if st["state"] == "new":
+        st["recorded_file"] = str(record_plugin_version(root))
+    return st
+
+
+def cmd_plugin_version(args) -> int:
+    root = git_toplevel(Path.cwd())
+    if root is None:
+        emit({"ok": False, "error": "git 저장소 안에서 실행한다."})
+        return 1
+    if args.record:
+        path = record_plugin_version(root)
+        emit({"ok": True, "file": str(path), "plugin_version": instance_config.installed_version()})
+        return 0
+    if args.later:
+        local = local_json_path(root)
+        data = read_json(local) if local.exists() else {}
+        data["update_later"] = instance_config.installed_version()
+        local.parent.mkdir(parents=True, exist_ok=True)
+        write_json(local, data)
+        emit({"ok": True, "file": str(local), "update_later": data["update_later"]})
+        return 0
+    emit({"ok": True, **plugin_version_status(root)})
+    return 0
+
+
 def feature_tags(docs: Path, fid: str) -> list[str]:
     tags = [t for t in git_ops.run_git(str(docs), "tag", "-l", f"{fid}-v*").stdout.split() if _parse_version(t)]
     return sorted(tags, key=lambda t: _parse_version(t)[1:])
@@ -1671,6 +1768,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_setrepo = sub.add_parser("set-docs-repo", help="docs 저장소의 로컬 경로를 .spec-harness/local.json에 기록")
     p_setrepo.add_argument("path", help="docs 저장소의 로컬 체크아웃 경로")
     p_setrepo.set_defaults(func=cmd_set_docs_repo)
+
+    p_ver = sub.add_parser("plugin-version", help="저장소를 맞춘 플러그인 버전과 설치된 버전을 비교")
+    g = p_ver.add_mutually_exclusive_group()
+    g.add_argument("--record", action="store_true", help="설치된 버전에 맞췄다고 config.json에 기록")
+    g.add_argument("--later", action="store_true", help="이 머신에서는 설치된 버전에 맞추는 것을 미룬다")
+    p_ver.set_defaults(func=cmd_plugin_version)
 
     p_freeze = sub.add_parser("freeze", help="기능 spec 동결 확인, --tag면 태그 생성")
     p_freeze.add_argument("spec_dir", help="기능 spec 디렉터리")
