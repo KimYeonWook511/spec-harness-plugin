@@ -196,13 +196,13 @@ Analyze(7)의 검사관 여섯이 낸 JSON 블록을 메인이 모아 spec 레�
 필드 규칙:
 - `severity`는 `reported_by` 중 **가장 높은 값**이다. 낮춰 적으면 게이트가 열린다.
 - `reported_by`의 심각도가 엇갈리면 그것이 검사관 간 이견이다. 합치면서 지우지 않는다.
-- `disposition`은 항목별 처리 결과다. `null`(미처리) / `{"kind":"fixed"}` / `{"kind":"rejected","reason":"..."}` / `{"kind":"deferred"}`(기록만, MEDIUM·LOW).
-- `previous_rounds`는 다시 검사하기 전에 옮겨 둔 이전 회차들이다(`[{round, findings}]`). 닫기 명령은 `findings`만 본다.
+- `disposition`은 항목별 처리 결과다. `null`(미처리) / `{"kind":"fixed","decision":"..."}`(사용자가 정한 방향과 이유) / `{"kind":"rejected","reason":"..."}` / `{"kind":"deferred"}`(기록만, MEDIUM·LOW).
+- `previous_rounds`는 다시 검사하기 전에 옮겨 둔 이전 회차들이다(`[{round, kind, findings}]`, `kind`는 `첫 회차`·`이어 보기`·`닫기 전`). 닫기 명령은 `findings`만 본다.
   **CRITICAL은 `reason`이 있는 `rejected`만 `close-analyze`를 통과한다.**
 - `carried_disposition`은 이전 분석에서 근거와 함께 반려된 항목을 다시 발견했을 때 그 근거를 옮긴 것이다.
 - `fingerprint`는 `close-analyze`가 쓴다 — 검사 대상 문서(`spec.md`·`plan.md`·`scenarios.md`·설계 md·`step<N>.md`)의 문서 해시. 진행 상태 파일은 넣지 않는다(실행 중 바뀐다).
 - `coverage`는 추적성 검사관만 채운다.
-- 발견의 `scenario`·`evidence`·`same_kind`·`origin`과 검사관별 `resolved`의 뜻은 `analysis-contract.md`에 있다. `conflicts_with`는 권고가 부딪히는 다른 발견의 id다.
+- 발견의 `scenario`·`evidence`·`same_kind`·`origin`·`external`과 검사관별 `resolved`의 뜻은 `analysis-contract.md`에 있다. `conflicts_with`는 권고가 부딪히는 다른 발견의 id다.
 - `edited_after_review`는 검사 뒤 문서를 고치고 사용자 확인을 받아 `--edited`로 닫았을 때만 생긴다(`{files, reason, at}`).
 - 검사 대상 고정본은 checklist의 그 단계 항목에 `inspected_at`·`inspected_fingerprint`로 남는다(`start-review`가 쓴다). 결과 파일은 고정 뒤에 쓰여야 닫힌다.
 

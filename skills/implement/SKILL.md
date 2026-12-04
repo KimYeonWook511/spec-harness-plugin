@@ -117,7 +117,7 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 ### 6. Design Review
 
-`<RUN_DIR>/references/stages/analyze.md`의 호출·모으기·항목별 처리·다시 검사를 따른다. 결과 파일은 `<S>/review-design.json`, 검사 대상 고정은 `start-review <S> --stage "Design Review"`, 닫기는 `close-review <S> --stage "Design Review"`다. 검사관에게 넘기는 검사 범위는 `<SKILL_DIR>/references/design-review.md`에 있다.
+`<RUN_DIR>/references/stages/analyze.md`의 회차부터 다시 검사까지와 `<RUN_DIR>/references/stages/polish.md`(문장 다듬기)를 따른다. 결과 파일은 `<S>/review-design.json`, 검사 대상 고정은 `start-review <S> --stage "Design Review"`, 닫기는 `close-review <S> --stage "Design Review"`다. 검사관에게 넘기는 검사 범위는 `<SKILL_DIR>/references/design-review.md`에 있다.
 
 ### 7. Steps
 
