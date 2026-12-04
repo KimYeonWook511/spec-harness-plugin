@@ -89,9 +89,15 @@ flowchart TD
 | [concurrency](agents/analyzer-concurrency.md) | 동시 요청 결과 · 멱등 · 실패 뒤 되돌림 |
 | [access](agents/analyzer-access.md) | 누가 부를 수 있나 · 남의 데이터가 보이나 |
 | [rules](agents/analyzer-rules.md) | `CLAUDE.md`와 저장소 규칙 위반 |
-| [clarity](agents/analyzer-clarity.md) | 측정 기준 없는 요구 · 용어 불일치 |
+| [clarity](agents/analyzer-clarity.md) | 측정 기준 없는 요구 · 읽는 사람마다 다르게 만들 문장 |
 
-발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 고친 뒤에는 그 발견을 낸 검사관이 고친 곳만 다시 보고, 닫기 전에 새 검사관이 전체를 한 번 더 보며 심각한 발견만 올린다. 문구는 검사관이 보지 않고, 닫기 직전에 [doc-polisher](agents/doc-polisher.md)가 저장소의 문서 작성 규칙으로 한 번 보고 고칠 문장을 보고한다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](skills/run/references/analysis-contract.md)에 있다.
+발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](skills/run/references/analysis-contract.md)에 있다.
+
+고친 뒤에는 그 발견을 낸 검사관이 고친 곳만 다시 본다. 첫 회차 뒤 고친 것이 있으면 닫기 전에 새 검사관 여섯이 전체를 한 번 더 보고, 이때는 CRITICAL·HIGH만 올린다. MEDIUM·LOW만 남으면 멈추고 기록만 남길지 묻는다. 회차와 끝내는 기준은 [analyze.md](skills/run/references/stages/analyze.md)에 있다.
+
+문구는 검사관이 보지 않는다. 닫기 직전에 [doc-polisher](agents/doc-polisher.md)가 `CLAUDE.md`의 문서 작성 규칙으로 문장을 한 번 보고 고칠 곳을 보고한다. 사용자가 고른 것만 고치고 다시 검사하지 않는다([문장 다듬기](skills/run/references/stages/polish.md)).
+
+feature의 Spec Review·Contract Review와 implement의 Design Review도 같은 방식으로 돈다.
 
 ### Execution — step 하나가 도는 방식
 
