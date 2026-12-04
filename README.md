@@ -92,13 +92,13 @@ flowchart TD
 | [rules](agents/analyzer-rules.md) | `CLAUDE.md`와 저장소 규칙 위반 |
 | [clarity](agents/analyzer-clarity.md) | 측정 기준 없는 요구 · 읽는 사람마다 다르게 만들 문장 |
 
-발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](skills/run/references/analysis-contract.md)에 있다.
+발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](skills/run/references/analysis-contract.md)에, 검사관마다 무엇을 찾고 얼마나 심각하게 보는지는 [analyze.md](skills/run/references/stages/analyze.md)에 있다.
 
 고친 뒤에는 그 발견을 낸 검사관이 고친 곳만 다시 본다. 첫 회차 뒤 고친 것이 있으면 닫기 전에 새 검사관 여섯이 전체를 한 번 더 보고, 이때는 CRITICAL·HIGH만 올린다. MEDIUM·LOW만 남으면 멈추고 기록만 남길지 묻는다. 회차와 끝내는 기준은 [analyze.md](skills/run/references/stages/analyze.md)에 있다.
 
 문구는 검사관이 보지 않는다. 닫기 직전에 [doc-polisher](agents/doc-polisher.md)가 `CLAUDE.md`의 문서 작성 규칙으로 문장을 한 번 보고 고칠 곳을 보고한다. 사용자가 고른 것만 고치고 다시 검사하지 않는다([문장 다듬기](skills/run/references/stages/polish.md)).
 
-feature의 Spec Review·Contract Review와 implement의 Design Review도 같은 방식으로 돈다.
+feature의 Review와 implement의 Design Review도 같은 방식으로 돈다. 무엇을 찾고 얼마나 심각하게 볼지는 각 단계 문서가 정한다.
 
 ### Execution — step 하나가 도는 방식
 
@@ -129,10 +129,9 @@ flowchart TB
     subgraph DOCS["docs 저장소 — feature"]
         direction LR
         F1["기능 목록<br>PRD → F01, F02 …"] --> F2["기능 spec<br>요구 · 시나리오"]
-        F2 --> F3["Spec Review"]
-        F3 --> F4["도메인 · 계약"]
-        F4 --> F5["Contract Review"]
-        F5 --> TAG{{"동결<br>태그 F01-v1"}}
+        F2 --> F3["계약"]
+        F3 --> F4["Review<br>검사관 넷"]
+        F4 --> TAG{{"동결<br>태그 F01-v1"}}
     end
     subgraph SRV["서버 저장소 — implement"]
         direction TB
@@ -149,24 +148,22 @@ flowchart TB
     S3 -.지킬 수 없는 요구.-> F2
 ```
 
-요구·시나리오와 저장소 사이의 약속(계약: API, 오류 코드, 요청 규칙)은 docs 저장소에서 한 번 정한다. 각 구현 저장소는 그 버전을 읽기만 하고, 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 작업 중에 구현을 다시 확인해야 하는 새 버전(major)이 나오면, 실행 직전에 멈추고 지금 다시 가져올지 이번 작업을 마친 뒤 새 작업으로 반영할지 묻는다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `/spec-harness:run`으로 내부 spec을 만들어 한다.
+기능 spec은 저장소 사이 경계의 모양(계약: API, 오류 코드, 요청 규칙)과 서버 밖에서 보이는 약속(이 조건이면 반드시 무엇이 된다, 이 경우에는 무엇이 되지 않는다)만 docs 저장소에서 한 번 정한다. 내부 상태, 처리 방법, 재시도, 화면 이동은 각 구현 저장소가 정하고, 약속을 지키는 한 바꿔도 기능 변경이 아니다([나누는 선](skills/feature/SKILL.md#나누는-선)). 각 구현 저장소는 그 버전을 읽기만 하고, 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 작업 중에 구현을 다시 확인해야 하는 새 버전(major)이 나오면, 실행 직전에 멈추고 지금 다시 가져올지 이번 작업을 마친 뒤 새 작업으로 반영할지 묻는다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `/spec-harness:run`으로 내부 spec을 만들어 한다.
 
 | feature 단계 | 하는 일 |
 | --- | --- |
 | [0 기능 목록](skills/feature/SKILL.md#0-기능-목록) | PRD를 기능으로 나누고 기능 사이의 경계를 정한다 |
 | [1 Interview · 2 Specify · 3 Clarify · 4 Scenarios](skills/feature/SKILL.md#1-interview) | run의 같은 단계와 같다. 링크한 곳에 다른 점이 있다 |
-| [5 Spec Review](skills/feature/references/review.md) | 검사관이 기능 spec 자체를 검사한다 |
-| [6 Domain](skills/feature/SKILL.md#6-domain) | 엔티티의 상태와 규칙, 용어를 확정한다 |
-| [7 Contract](skills/feature/references/contract.md) | 계약을 쓴다 |
-| [8 Contract Review](skills/feature/references/review.md) | 검사관이 계약과 기능 spec이 서로 맞는지 검사한다 |
-| [9 Freeze](skills/feature/references/freeze.md) | 버전 태그를 붙여 동결한다 |
-| [기능 변경](skills/feature/references/change.md) | 동결한 기능 spec을 고쳐 새 버전을 낸다. 의존하는 기능이나 모든 기능이 함께 쓰는 문서(용어집, domain 문서, openapi)가 바뀐 뒤 이 기능이 그대로 맞는지 보는 재확인도 여기서 한다 |
+| [5 Contract](skills/feature/references/contract.md) | 계약을 쓰고, 이번 기능의 용어를 용어집에 더한다 |
+| [6 Review](skills/feature/references/review.md) | 검사관 넷(추적성 · 약속 · 접근 · 경계)이 기능 spec과 계약을 함께 검사한다 |
+| [7 Freeze](skills/feature/references/freeze.md) | openapi가 계약과 맞는지 보고, 버전 태그를 붙여 동결한다 |
+| [기능 변경](skills/feature/references/change.md) | 동결한 기능 spec을 고쳐 새 버전을 낸다. 의존하는 기능이나 모든 기능이 함께 쓰는 문서(용어집, openapi)가 바뀐 뒤 이 기능이 그대로 맞는지 보는 재확인도 여기서 한다 |
 
 | implement 단계 | 하는 일 |
 | --- | --- |
-| [1 Import](skills/implement/SKILL.md#1-import) | 동결된 기능 spec의 버전을 가져온다. 이 저장소가 이미 구현한 버전이 있으면 그 뒤로 바뀐 요구와 시나리오를 알려 준다 |
+| [1 Import](skills/implement/SKILL.md#1-import) | 동결된 기능 spec의 버전을 기능 인터뷰 기록과 함께 가져온다. 이 저장소가 이미 구현한 버전이 있으면 그 뒤로 바뀐 요구와 시나리오를 알려 준다 |
 | [2 Scope](skills/implement/SKILL.md#2-scope) | 이번 PR이 맡을 요구를 정하고, 화면이 있으면 정상 흐름을 먼저 정한다 |
-| [3 Clarify](skills/implement/SKILL.md#3-clarify) | 가져온 요구에서 거꾸로 거슬러 오며 이 저장소 안의 세부와 예외를 정한다 |
+| [3 Clarify](skills/implement/SKILL.md#3-clarify) | 기능 spec이 구현 저장소에 맡긴 것에서 출발해 이 저장소 안의 세부와 예외를 정한다. 가져온 문서와 공통 처리 문서에 답이 있으면 묻지 않는다 |
 | [4 Verification](skills/implement/references/verification.md) | 가져온 시나리오마다 무엇으로 확인할지 정한다 |
 | [5 Design](skills/implement/SKILL.md#5-design) | 어떻게 만들지 설계하고 phase를 정한다 |
 | [6 Design Review](skills/implement/references/design-review.md) | 검사관이 설계를 검사한다 |
@@ -240,6 +237,7 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 | `run_root` | run이 내부 spec 폴더를 만드는 곳 (기본 `docs/spec-harness/specs`) |
 | `implement_root` | implement가 구현 spec 폴더를 만드는 곳 (기본 `docs/spec-harness/implementations`) |
 | `feature_root` | docs 저장소의 기능 spec 폴더 위치 (기본 `features`) |
+| `common_handling` | implement용. 상황 유형별로 한 번 정해 두고 여러 기능에 함께 쓰는 처리(예: 서버 오류면 안내하고 다시 시도하게 한다)를 적은 문서. Clarify와 Design Review가 이것을 기준으로 본다 |
 | `upstream` | implement용. 구현을 다시 확인하지 않아도 되는 새 버전(minor)이 docs 저장소에 있을 때 `on_newer_compatible`이 `warn`(기본)이면 알리고 `block`이면 실행을 막는다 |
 | `methodologies` | 켤 방법론. `ddd`(도메인 규칙을 어디 둘지), `bdd`(시나리오를 검증 단위로) |
 | `workspace` | `mode`(`worktree` 기본 · `branch`), `base_ref`(기본은 저장소 기본 브랜치), `branch_pattern`·`worktree_pattern`(`<type>`·`<name>` 치환), `types`(허용할 작업 종류). `types`가 비어 있고 최근 브랜치에도 정해진 형태가 없으면 feature·implement는 `feature/F01-v1-<작업 제목>`으로 짓는다 |
