@@ -36,6 +36,8 @@ DEFAULTS: dict = {
     "implement_root": "docs/spec-harness/implementations",
     # 기능 spec이 사는 곳(docs 저장소 루트 기준). feature skill이 쓴다.
     "feature_root": "features",
+    # implement용. 이 저장소가 상황 유형별 공통 처리를 정한 문서(저장소 루트 기준). Clarify와 Design Review가 이것을 기준으로 본다.
+    "common_handling": None,
     # implement용. {"on_newer_compatible": "warn"|"block"}: docs 저장소에 minor 새 버전이 있을 때 알리기만 할지 막을지.
     "upstream": None,
     # 이 저장소가 켠 방법론 이름 목록(예: ["ddd"]). 비어 있으면 방법론 무관 코어만 돈다.
