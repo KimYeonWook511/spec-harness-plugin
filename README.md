@@ -142,7 +142,7 @@ flowchart TB
     S3 -.지킬 수 없는 요구.-> F2
 ```
 
-요구·시나리오와 저장소 사이의 약속(계약: API, 오류 코드, 요청 규칙)은 docs 저장소에서 한 번 정한다. 각 구현 저장소는 그 버전을 읽기만 하고, 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `/spec-harness:run`으로 내부 spec을 만들어 한다.
+요구·시나리오와 저장소 사이의 약속(계약: API, 오류 코드, 요청 규칙)은 docs 저장소에서 한 번 정한다. 각 구현 저장소는 그 버전을 읽기만 하고, 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 작업 중에 구현을 다시 확인해야 하는 새 버전(major)이 나오면, 실행 직전에 멈추고 지금 다시 가져올지 이번 작업을 마친 뒤 새 작업으로 반영할지 묻는다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `/spec-harness:run`으로 내부 spec을 만들어 한다.
 
 | feature 단계 | 하는 일 |
 | --- | --- |
@@ -153,7 +153,7 @@ flowchart TB
 | [7 Contract](skills/feature/references/contract.md) | 계약을 쓴다 |
 | [8 Contract Review](skills/feature/references/review.md) | 검사관이 계약과 기능 spec이 서로 맞는지 검사한다 |
 | [9 Freeze](skills/feature/references/freeze.md) | 버전 태그를 붙여 동결한다 |
-| [기능 변경](skills/feature/references/change.md) | 동결한 기능 spec을 고쳐 새 버전을 낸다. 기대는 기능이나 모든 기능이 함께 쓰는 문서(용어집, domain 문서, openapi)가 바뀐 뒤 이 기능이 그대로 맞는지 보는 재확인도 여기서 한다 |
+| [기능 변경](skills/feature/references/change.md) | 동결한 기능 spec을 고쳐 새 버전을 낸다. 의존하는 기능이나 모든 기능이 함께 쓰는 문서(용어집, domain 문서, openapi)가 바뀐 뒤 이 기능이 그대로 맞는지 보는 재확인도 여기서 한다 |
 
 | implement 단계 | 하는 일 |
 | --- | --- |
