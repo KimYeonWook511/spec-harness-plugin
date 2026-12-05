@@ -30,6 +30,6 @@
 
 step 문서와 phase index는 템플릿 폴더의 `step.md`·`phase-index.json`을 복사해 쓴다 — `## Acceptance Criteria` 헤더가 어긋나면 AC가 파싱되지 않는다.
 
-포맷과 상세 규칙은 `<SKILL_DIR>/references/phase-files.md`를 따른다.
+포맷과 상세 규칙은 `<CORE_DIR>/references/phase-files.md`를 따른다.
 
 루트 문서 동기화(`sync-root-docs`)는 phase의 step으로 두지 않는다. Root Sync(10, 루트 문서 반영)에서 phase 바깥에서 수행한다.

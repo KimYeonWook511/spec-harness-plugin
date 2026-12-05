@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/run/scripts/hooks/block_early_merge.py\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/core/scripts/hooks/block_early_merge.py\""
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/skills/run/scripts/hooks/log_progress.sh\""
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/core/scripts/hooks/log_progress.sh\""
           }
         ]
       }
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/skills/run/scripts/hooks/log_stop.sh\""
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/core/scripts/hooks/log_stop.sh\""
           }
         ]
       }

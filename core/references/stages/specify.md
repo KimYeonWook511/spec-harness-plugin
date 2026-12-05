@@ -12,7 +12,7 @@
    - 이름 형식의 `<type>`·`<name>`은 위에서 정한 종류·slug로 치환한다.
 
    만든 뒤 그 안(또는 그 브랜치)으로 이동하고, 이동 직후 `pwd`와 `git branch --show-current`로 **의도한 위치·브랜치인지 반드시 확인한다.** 이후 모든 문서 작성·`execute.py` 실행은 이 작업 공간의 루트 기준이다.
-3. **스캐폴딩(checklist 생성)**: worktree 안에 `<SPEC_ROOT>/<spec-name>/` 폴더를 만들고 checklist를 생성한다: `python3 "<SKILL_DIR>/scripts/execute.py" init-checklist <SPEC_ROOT>/<spec-name>`. 출력에 `config_notes`가 있으면 사용자에게 알린다. `plugin_version`이 있으면 `<SKILL_DIR>/../update/SKILL.md`의 "작업을 시작할 때"를 따른다. `adr_setup.created`가 있으면 그 파일만 먼저 커밋하고(`chore: ADR 설정을 더한다`), `adr_setup.problems`로 거절되면 사용자에게 알리고 멈춘다. 옛 ADR과 규칙은 임의로 고치지 않는다. 이 시점에 10개 Stage 진행 추적 checklist가 존재한다(실행 게이트가 이를 읽는다). **설계 문서(plan·architecture·data-model 등)는 지금 복사하지 않는다 — Design(5, 설계)에서 필요한 것만 템플릿 폴더에서 꺼내 만든다.** `spec.md`도 아래에서 새로 만든다.
+3. **스캐폴딩(checklist 생성)**: worktree 안에 `<SPEC_ROOT>/<spec-name>/` 폴더를 만들고 checklist를 생성한다: `python3 "<EXEC>" init-checklist <SPEC_ROOT>/<spec-name>`. 출력에 `config_notes`가 있으면 사용자에게 알린다. `plugin_version`이 있으면 `<PLUGIN_DIR>/skills/update/SKILL.md`의 "작업을 시작할 때"를 따른다. `adr_setup.created`가 있으면 그 파일만 먼저 커밋하고(`chore: ADR 설정을 더한다`), `adr_setup.problems`로 거절되면 사용자에게 알리고 멈춘다. 옛 ADR과 규칙은 임의로 고치지 않는다. 이 시점에 10개 Stage 진행 추적 checklist가 존재한다(실행 게이트가 이를 읽는다). **설계 문서(plan·architecture·data-model 등)는 지금 복사하지 않는다 — Design(5, 설계)에서 필요한 것만 템플릿 폴더에서 꺼내 만든다.** `spec.md`도 아래에서 새로 만든다.
 
 > worktree·checklist는 spec당 한 번만 만든다. 재실행이면 이미 있으므로 건너뛴다.
 
@@ -53,7 +53,7 @@
 
 스펙 방향을 확정하기 전에, 작업이 기존 결정·원칙과 충돌하는지 **agent가 먼저 확인**한다. 임의로 방향을 정한 뒤 "충돌 지점을 검토해 달라"고 사용자에게 떠넘기지 않는다. 충돌이 발견되면 그 지점을 마커로 남기거나, 아래 제안 형식으로 사용자에게 방향을 묻는다.
 
-1. **항상**: `python3 "<SKILL_DIR>/scripts/execute.py" adr-list`가 주는 유효한 루트 ADR의 제목을 훑어 이 작업과 관련된 ADR을 식별한 뒤 해당 항목을 확인한다.
+1. **항상**: `python3 "<EXEC>" adr-list`가 주는 유효한 루트 ADR의 제목을 훑어 이 작업과 관련된 ADR을 식별한 뒤 해당 항목을 확인한다.
 2. **영역별**: 작업이 건드리는 영역에 해당하는 루트 문서를 추가로 확인한다.
 
 | 작업이 건드리는 것 | 확인할 루트 문서 |

@@ -7,7 +7,7 @@ description: 여러 저장소(서버·앱 등)가 한 제품을 만들 때, 공�
 
 여러 저장소가 한 제품을 만들면 **무엇을 만들고 어떻게 확인할지**를 공유 docs 저장소에서 확정·동결하고, **어떻게 만들지**는 각 구현 저장소가 정한다. 이 skill은 docs 저장소에서 기능 spec을 만들고, 고치고, 버전을 붙인다.
 
-규칙과 같은 절차는 `run`의 것을 그대로 쓰고, 이 문서에는 다른 점만 적는다.
+규칙과 같은 절차는 공용 단계 안내(`<CORE_DIR>/references/`)를 그대로 쓰고, 이 문서에는 다른 점만 적는다.
 
 ## 언제 어느 진입점을 쓰나
 
@@ -57,8 +57,9 @@ description: 여러 저장소(서버·앱 등)가 한 제품을 만들 때, 공�
 - **`<FEATURE_ROOT>`** — 설정(`.spec-harness/config.json`)의 `feature_root`, 없으면 `features`.
 - **`<F>`** — 이번 기능 폴더 `<FEATURE_ROOT>/F<번호>-<slug>` (예: `features/F01-anonymous-start`).
 - **`<SKILL_DIR>`** — 이 skill의 base directory 절대경로.
-- **`<RUN_DIR>`** — `<SKILL_DIR>`의 형제인 `run` skill 폴더(`<SKILL_DIR>/../run`).
-- **`<EXEC>`** — `<RUN_DIR>/scripts/execute.py`.
+- **`<PLUGIN_DIR>`** — `<SKILL_DIR>/../..` (플러그인 루트).
+- **`<CORE_DIR>`** — `<PLUGIN_DIR>/core`.
+- **`<EXEC>`** — `<CORE_DIR>/scripts/execute.py`.
 
 ## 저장소 구조
 
@@ -98,7 +99,7 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 
 **의존 줄**: `spec.md`의 `- 의존:`에는 의존 기능의 major 태그만 적는다(`F03-v5`). 이 줄은 버전 판정과 검사 지문에서 빠지므로, 이 줄만 고치면 minor다.
 
-단계 정의와 검사별로 보는 문서는 `<RUN_DIR>/stages.json`의 `feature`에 있다.
+단계 정의와 검사별로 보는 문서는 `<CORE_DIR>/stages.json`의 `feature`에 있다.
 
 ## 진행 상태 표
 
@@ -114,9 +115,9 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 
 ## 흐름 — 새 기능
 
-`run`의 단계 파일을 쓸 때 단계 번호와 이름은 이렇게 바꿔 읽는다: Design(설계)·Analyze(문서 검사)가 맡던 계약 확정은 Contract로, 검사는 Review로, 동결은 Freeze로. 구현 설계(DTO·테이블·화면)는 이 skill에서 다루지 않는다.
+공용 단계 파일을 쓸 때 단계 번호와 이름은 이렇게 바꿔 읽는다: Design(설계)·Analyze(문서 검사)가 맡던 계약 확정은 Contract로, 검사는 Review로, 동결은 Freeze로. 구현 설계(DTO·테이블·화면)는 이 skill에서 다루지 않는다.
 
-방법론은 `<RUN_DIR>/SKILL.md`의 "방법론 (opt-in)" 절차를 그대로 따른다(설정의 `methodologies`).
+방법론은 `<CORE_DIR>/references/conventions.md`의 "방법론 (opt-in)" 절차를 그대로 따른다(설정의 `methodologies`).
 
 ### 0. 기능 목록
 
@@ -136,7 +137,7 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 
 ### 1. Interview
 
-`<RUN_DIR>/references/stages/interview.md`를 따른다. 다른 점:
+`<CORE_DIR>/references/stages/interview.md`를 따른다. 다른 점:
 
 - 먼저 읽을 것: PRD의 해당 범위, `index.md`(특히 `## 기능 경계`), 의존 기능의 동결본(태그), `glossary.md`, `adr/`.
 - "나누는 선" 5의 것은 묻지 않는다. 사용자가 꺼내면 "남은 미확정"이 아니라 인터뷰 기록의 `## 구현 저장소에 맡김`에 한 줄로 적는다.
@@ -145,7 +146,7 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 
 ### 2. Specify
 
-`<RUN_DIR>/references/stages/specify.md`를 따른다. 다른 점:
+`<CORE_DIR>/references/stages/specify.md`를 따른다. 다른 점:
 
 - 작업 공간의 이름(`<name>`)은 `F<번호>-v<N>-<slug>`이고 종류(`<type>`) 기본값은 `feature`다(예: `feature/F01-v1-payment`). 기능 변경이면 `v<N>`은 `references/change.md`의 표로 예상한 버전이고, 동결 때 달라져도 이름은 고치지 않는다. spec 폴더는 `<F>`다. checklist는 `python3 "<EXEC>" init-checklist <F> --workflow feature`로 만든다. ADR 폴더와 형식은 이때 만들어지고 검사된다.
 - `spec.md`는 `<SKILL_DIR>/templates/spec.md`로 쓴다.
@@ -155,7 +156,7 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 
 ### 3. Clarify
 
-`<RUN_DIR>/references/stages/clarify.md`를 따른다. 다른 점:
+`<CORE_DIR>/references/stages/clarify.md`를 따른다. 다른 점:
 
 - 점검 항목 가운데 "나누는 선" 5의 것은 질문 후보로 올리지 않는다. 사용자가 꺼내면 Interview 때처럼 `## 구현 저장소에 맡김`에 적고, 공통 처리에 맡길 상황이면 Edge Cases에 적는다.
 - 질문과 답의 기록(`## Clarifications`)은 `spec.md`가 아니라 `<F>/interview.md` 끝에 둔다. `spec.md`는 버전 비교 대상이라 기록만 고쳐도 major가 된다. 답은 `spec.md`의 요구·Edge Cases에 반영한다.
@@ -163,7 +164,7 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 
 ### 4. Scenarios
 
-`<RUN_DIR>/references/stages/scenarios.md`를 따른다. 다른 점:
+`<CORE_DIR>/references/stages/scenarios.md`를 따른다. 다른 점:
 
 - `<F>/scenarios.md`(템플릿 `scenarios.md`)에 **관찰 가능한 결과만** 적는다. 관찰 지점이 로그·DB뿐이면 구현 저장소의 몫이므로 적지 않는다.
 - 동시성·멱등은 결과만 적는다("하나만 남는다", "진 쪽은 충돌 오류"). 검증 방법(동시 100건 등)은 구현 저장소가 정한다.

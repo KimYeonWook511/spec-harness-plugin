@@ -12,7 +12,7 @@
 - **실행 이력 내보내기** (옮기기 전에): 시도 이력은 진행 상태 파일에만 있어 옮기면 사라진다. 먼저 한 파일로 모아 `git add`한다. `git add`한 파일은 아래 `git mv`가 함께 옮긴다.
 
   ```bash
-  python3 "<SKILL_DIR>/scripts/execute.py" export-history <SPEC_ROOT>/<spec-name>
+  python3 "<EXEC>" export-history <SPEC_ROOT>/<spec-name>
   git add <SPEC_ROOT>/<spec-name>/execution-history.json
   ```
 
@@ -33,7 +33,7 @@ sync 후 agent는 변경 요약(루트 문서 중 무엇을 갱신·보존했는
 
    ```bash
    git fetch origin
-   python3 "<SKILL_DIR>/scripts/execute.py" adr-start <SPEC_ROOT>/<spec-name> --base origin/<base>
+   python3 "<EXEC>" adr-start <SPEC_ROOT>/<spec-name> --base origin/<base>
    ```
 
 2. **찾기**: 목록을 둘로 나눠 subagent 둘에 맡긴다. 작업의 diff(`git diff origin/<base>...HEAD`에서 spec 폴더 제외)와 ADR 초안, 맡은 ADR의 경로를 준다.
@@ -56,7 +56,7 @@ sync 후 agent는 변경 요약(루트 문서 중 무엇을 갱신·보존했는
    ```
 
    `findings`에는 바뀐 것만 적고, `decisions`는 그 ADR마다 적는다.
-5. **반영**: 형식은 `<SKILL_DIR>/templates/root-adr/README.md`를, 파일 이름처럼 저장소가 정하는 것은 `<adr_dir>/README.md`의 마지막 절을 따른다.
+5. **반영**: 형식은 `<CORE_DIR>/templates/root-adr/README.md`를, 파일 이름처럼 저장소가 정하는 것은 `<adr_dir>/README.md`의 마지막 절을 따른다.
    - 초안의 새 결정을 새 ADR로 쓴다.
    - 바뀐 ADR은 하나를 새 ADR 하나가 대체한다. 바꾼 이유는 명세·설계·리뷰에서 옮기고, 없으면 없다고 적는다. 새 ADR의 Decision에 바뀐 결정과 `alive`인 결정을 모두 적는다. 옛 ADR의 Decision 밖에 있던 것도 같다. `alive`는 **원문 그대로** 옮기고, 이름이 바뀌었거나 뜻은 그대로 두고 표현을 쉽게 고치면 그 항목에 `rewritten`(고친 글)을 적는다.
    - 옛 ADR의 Status를 `superseded by [<파일 이름>](<파일 이름>.md)`로 바꾼다.
@@ -64,7 +64,7 @@ sync 후 agent는 변경 요약(루트 문서 중 무엇을 갱신·보존했는
 7. **검사**: 통과할 때까지 5를 고친다. 통과하지 못하면 Root Sync를 `completed`로 찍을 수 없다. `git add`한 파일은 `git mv`가 함께 옮긴다.
 
    ```bash
-   python3 "<SKILL_DIR>/scripts/execute.py" adr-check <SPEC_ROOT>/<spec-name>
+   python3 "<EXEC>" adr-check <SPEC_ROOT>/<spec-name>
    git add <adr_dir> <SPEC_ROOT>/<spec-name>/adr-relations.json
    ```
 
@@ -74,6 +74,6 @@ sync 후 agent는 변경 요약(루트 문서 중 무엇을 갱신·보존했는
 
 위 커밋·push가 끝나면 Root Sync를 `completed`로 찍는다. Stage 10(Root Sync)이 spec-harness의 마지막 단계다.
 
-**merge는 하네스 흐름의 단계가 아니다** — 누가 어떤 형식으로 머지하는지는 저장소가 자기 규칙으로 정한다. agent가 Bash로 내는 머지 명령은 `merge-hook`이 가로채 이른 머지인지 본다(`SKILL.md`의 "게이트" 표).
+**merge는 하네스 흐름의 단계가 아니다** — 누가 어떤 형식으로 머지하는지는 저장소가 자기 규칙으로 정한다. agent가 Bash로 내는 머지 명령은 `merge-hook`이 가로채 이른 머지인지 본다(`<CORE_DIR>/references/conventions.md`의 "게이트" 표).
 
 회고는 하네스 흐름의 단계가 아니다. 끝난 spec들의 기록을 돌아보려면 `retro` skill(`/spec-harness:retro`)을 쓴다.

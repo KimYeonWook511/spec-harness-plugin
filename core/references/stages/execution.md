@@ -45,20 +45,20 @@ docs: <spec명> 명세를 기록한다
 - 사용자가 "Other"를 선택하고 자유 입력하면 입력 문자열을 그대로 모델 값으로 전달한다. alias(`opus`/`sonnet`/`haiku`/`fable`)와 full name 형태를 모두 받는다.
 - 옵션을 묻지 않고 기본값으로 진행하라는 명시 지시가 있으면 Developer=opus / Reviewer=opus / Commit=haiku를 사용한다.
 
-수집된 값은 phase index의 `execution` 필드에 1회 기록되어 추적 가능해진다. 재실행 시에는 기존 값이 보존된다. 자세한 스키마는 `<SKILL_DIR>/references/phase-files.md`를 참고한다.
+수집된 값은 phase index의 `execution` 필드에 1회 기록되어 추적 가능해진다. 재실행 시에는 기존 값이 보존된다. 자세한 스키마는 `<CORE_DIR>/references/phase-files.md`를 참고한다.
 
 ## 실행 — Stage 8 자동 흐름 (in_progress → phase 루프 → completed)
 
 `phases` 파일이 준비되고 모델이 정해지면, 메인은 **Stage 8 진입과 동시에 아래 ①~③을 하나의 자동 흐름으로 수행한다.** 사람이 단계마다 개입해 in_progress·completed를 일일이 지시하는 게 아니라, 메인이 이 절차를 끝까지 자동으로 진행한다. checklist는 **spec 레벨에 하나**(`workflow-checklist.json`, spec 폴더 바로 아래)이고, 그 안에서 **phase는 여러 개일 수 있다**(각 phase가 자기 step들을 따로 돈다).
 
-> 아래 명령의 `<SKILL_DIR>`는 `SKILL.md`의 "자리표시자"대로 셸 변수 없이 매 명령에서 절대경로로 치환한다.
+> 아래 명령의 `<EXEC>`는 `<CORE_DIR>/references/conventions.md`의 "자리표시자"대로 치환한다.
 
 **① Execution을 in_progress로 — 자동, 진입 시 1회**
 
 Stage 8에 들어가면 메인이 곧바로 checklist의 Execution을 in_progress로 표시한다(phase 루프를 시작하기 직전, spec 단위 1회).
 
 ```bash
-python3 "<SKILL_DIR>/scripts/execute.py" set-stage <SPEC_ROOT>/<spec-name> Execution in_progress
+python3 "<EXEC>" set-stage <SPEC_ROOT>/<spec-name> Execution in_progress
 ```
 
 **② phase 루프 — 모든 phase에 대해 preflight → 실행 워크플로 반복 (자동)**
@@ -67,7 +67,7 @@ python3 "<SKILL_DIR>/scripts/execute.py" set-stage <SPEC_ROOT>/<spec-name> Execu
 
 ```bash
 # (2-a) preflight — 위에서 만든 작업 공간 루트에서
-python3 "<SKILL_DIR>/scripts/execute.py" preflight <SPEC_ROOT>/<spec-name>/phases/<phase-name>/
+python3 "<EXEC>" preflight <SPEC_ROOT>/<spec-name>/phases/<phase-name>/
 ```
 
 STDOUT으로 `{"ok": true, "execute": "...", "phase_dir": "...", "steps": [...], "execution": {...}, ...}`
@@ -90,7 +90,7 @@ STDOUT으로 `{"ok": true, "execute": "...", "phase_dir": "...", "steps": [...],
 phase 루프가 끝나 `phases/index.json`의 모든 phase status가 completed가 되면, 메인이 곧바로 Execution을 completed로 표시하고 PR Review(9, PR 검토)로 넘어간다.
 
 ```bash
-python3 "<SKILL_DIR>/scripts/execute.py" set-stage <SPEC_ROOT>/<spec-name> Execution completed
+python3 "<EXEC>" set-stage <SPEC_ROOT>/<spec-name> Execution completed
 ```
 
 > **왜 set-stage가 흐름의 양 끝에만 있나**: in_progress·completed는 *spec 전체*의 Execution 상태라 phase 루프를 감싸는 자리에서 1회씩 자동으로 찍는다. 반면 preflight·finalize는 *phase 단위*라 spec 레벨 Stage를 건드리지 않는다 — phase 하나가 끝났다고 Execution을 completed로 만들면, 남은 phase가 있을 때 어긋나기 때문이다. 그래서 "phase 닫기(finalize)"와 "Execution 닫기(set-stage completed)"를 분리하되, 메인이 ①~③을 한 흐름으로 자동 수행한다.
@@ -101,7 +101,7 @@ python3 "<SKILL_DIR>/scripts/execute.py" set-stage <SPEC_ROOT>/<spec-name> Execu
 - 사용자가 명시적으로 수동 구현을 지시한 경우에만 실행 워크플로를 우회할 수 있으며, 이때도 해당 예외를 먼저 사용자 업데이트에 분명히 남긴다.
 
 실행 워크플로 운영 규칙:
-- step 완료/중단 상태는 recorder가 phase index에 기록한다. 상세 산출물·파일 포맷은 `<SKILL_DIR>/references/phase-files.md`를 따른다.
+- step 완료/중단 상태는 recorder가 phase index에 기록한다. 상세 산출물·파일 포맷은 `<CORE_DIR>/references/phase-files.md`를 따른다.
 - 결과 `outcome`이 `blocked`/`error`이면 즉시 중단된 것이다. 사용자에게 `stopped_at_step`·`reason`을 보고한다. finalize는 일어나지 않는다.
 - **중단된 step의 재개는 사람이 원인을 고친 뒤 `reset-step`으로 명시적으로 신호한다**(아래 "중단·재개").
 - agent는 사용자 승인 없이 실패 회피 목적으로 step 요구사항, Acceptance Criteria, spec 문서, 루트 문서를 수정해 재시도하지 않는다.
@@ -116,7 +116,7 @@ python3 "<SKILL_DIR>/scripts/execute.py" set-stage <SPEC_ROOT>/<spec-name> Execu
 - 사람이 원인을 고친 뒤(예: 누락 문서 보강, 환경 문제 해결), 그 step을 pending으로 되돌린다:
 
 ```bash
-python3 "<SKILL_DIR>/scripts/execute.py" reset-step <SPEC_ROOT>/<spec-name>/phases/<phase-name>/ --step N
+python3 "<EXEC>" reset-step <SPEC_ROOT>/<spec-name>/phases/<phase-name>/ --step N
 ```
 
   그런 다음 같은 phase로 preflight → `/spec-harness:execute`를 다시 띄우면, 이미 `completed`인 step은

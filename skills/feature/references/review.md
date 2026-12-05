@@ -2,18 +2,18 @@
 
 계약까지 쓴 뒤 기능 spec 전체를 한 번 검사한다. 계약이 경계의 모양만 담으므로 spec과 계약을 함께 봐도 양이 크지 않고, 계약을 쓰다 드러난 요구의 빈칸도 같은 검사에서 잡힌다.
 
-호출·결과 모으기·항목별 처리·회차·끝내는 기준은 `<RUN_DIR>/references/stages/analyze.md`를 따른다. 다른 점은 아래뿐이다.
+호출·결과 모으기·항목별 처리·회차·끝내는 기준은 `<CORE_DIR>/references/stages/analyze.md`를 따른다. 다른 점은 아래뿐이다.
 
 | | |
 | --- | --- |
 | 검사 대상 고정 (검사관을 띄우기 직전) | `python3 "<EXEC>" start-review <F> --stage Review` |
-| 결과 파일 | `<F>/review.json` (형식은 `analysis.json`과 같다, `<RUN_DIR>/references/phase-files.md`) |
+| 결과 파일 | `<F>/review.json` (형식은 `analysis.json`과 같다, `<CORE_DIR>/references/phase-files.md`) |
 | 닫기 | `python3 "<EXEC>" close-review <F> --stage Review` |
 | 검사관 | 아래 넷. 문장 다듬기는 `analyze.md`대로 닫기 직전에 `doc-polisher`가 본다 |
 
 ## 검사관에게 넘기는 것
 
-각 검사관 프롬프트에 검사관 공통 규칙(`<RUN_DIR>/references/analysis-contract.md`) 경로, 아래 검사 범위 블록, 판단 기준, HIGH 기준, 그 검사관의 질문과 표를 넣는다. 검사관은 이것이 정한 문서와 질문만 본다.
+각 검사관 프롬프트에 검사관 공통 규칙(`<CORE_DIR>/references/analysis-contract.md`) 경로, 아래 검사 범위 블록, 판단 기준, HIGH 기준, 그 검사관의 질문과 표를 넣는다. 검사관은 이것이 정한 문서와 질문만 본다.
 
 ```
 검사 범위: 기능 spec (Review)

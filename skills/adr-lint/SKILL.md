@@ -8,8 +8,9 @@ description: 루트 ADR 전체(또는 일부)가 지금 코드와 맞는지 검�
 유효한 ADR이 지금도 코드에서 지켜지는지 보고, 사용자가 확인한 것만 **ADR만 고치는 별도 PR**에서 고친다. 코드는 고치지 않는다. 코드가 있는 저장소에서 쓴다.
 
 - **`<SKILL_DIR>`** — 이 skill의 base directory 절대경로.
-- **`<RUN_DIR>`** — `<SKILL_DIR>/../run`.
-- **`<EXEC>`** — `<RUN_DIR>/scripts/execute.py`.
+- **`<PLUGIN_DIR>`** — `<SKILL_DIR>/../..` (플러그인 루트).
+- **`<CORE_DIR>`** — `<PLUGIN_DIR>/core`.
+- **`<EXEC>`** — `<CORE_DIR>/scripts/execute.py`.
 - **`<A>`** — 작업 폴더 `<run_root>/../adr-lint/<YYYYMMDD>`. `<run_root>`는 설정값이고 없으면 `docs/spec-harness/specs`다. 같은 이름이 `<A>/..`나 그 `_archive`에 있으면 뒤에 `-2`를 붙인다.
 
 ## 1. 범위를 정한다
@@ -18,7 +19,7 @@ description: 루트 ADR 전체(또는 일부)가 지금 코드와 맞는지 검�
 
 ## 2. 작업 공간을 만든다
 
-`<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 1~2를 따른다. slug는 `adr-lint-<YYYYMMDD>`이고 spec 폴더 대신 `<A>`를 쓴다.
+`<CORE_DIR>/references/stages/specify.md`의 "작업 공간 준비" 1~2를 따른다. slug는 `adr-lint-<YYYYMMDD>`이고 spec 폴더 대신 `<A>`를 쓴다.
 
 ```bash
 python3 "<EXEC>" adr-setup
@@ -29,7 +30,7 @@ python3 "<EXEC>" adr-start <A> --base origin/<base> --lint --only '<파일 이�
 
 ## 3. 찾고 따로 확인한다
 
-`<RUN_DIR>/references/stages/root-sync.md`의 "ADR 반영" 2~3을 따른다. 다른 점:
+`<CORE_DIR>/references/stages/root-sync.md`의 "ADR 반영" 2~3을 따른다. 다른 점:
 
 - 작업의 diff와 ADR 초안을 주지 않는다. "이 diff 때문에" 대신 "**지금 코드에서** 이 ADR의 결정이 더는 지켜지지 않는가"를 본다.
 - 따로 확인하는 subagent는 작업 전후 대신 지금 코드와 `git log`로 판정한다.

@@ -7,7 +7,7 @@ description: 구현 저장소(서버·앱 등)에서 docs 저장소에 동결된
 
 docs 저장소가 동결한 기능 spec 버전(`F01-v1`)을 가져와, **어떻게 만들지**를 이 저장소의 구현 spec에 정하고 구현한다. 가져온 요구·시나리오·계약은 읽기만 한다. 바꿔야 하면 docs 저장소에서 기능 변경으로 버전을 올리고 다시 가져온다.
 
-규칙과 같은 절차는 `run`의 것을 그대로 쓰고, 이 문서에는 다른 점만 적는다.
+규칙과 같은 절차는 공용 단계 안내(`<CORE_DIR>/references/`)를 그대로 쓰고, 이 문서에는 다른 점만 적는다.
 
 ## 이 skill을 쓰는 일
 
@@ -22,9 +22,10 @@ docs 저장소가 동결한 기능 spec 버전(`F01-v1`)을 가져와, **어떻�
 ## 자리표시자
 
 - **`<SKILL_DIR>`** — 이 skill의 base directory 절대경로.
-- **`<RUN_DIR>`** — `<SKILL_DIR>/../run`.
-- **`<EXEC>`** — `<RUN_DIR>/scripts/execute.py`.
-- **`<SPEC_ROOT>`** — 설정의 `implement_root`, 없으면 `docs/spec-harness/implementations`. 따라 쓰는 `run` 문서의 `<SPEC_ROOT>`도 이 값으로 읽는다.
+- **`<PLUGIN_DIR>`** — `<SKILL_DIR>/../..` (플러그인 루트).
+- **`<CORE_DIR>`** — `<PLUGIN_DIR>/core`.
+- **`<EXEC>`** — `<CORE_DIR>/scripts/execute.py`.
+- **`<SPEC_ROOT>`** — 설정의 `implement_root`, 없으면 `docs/spec-harness/implementations`. 따라 쓰는 공용 단계 안내의 `<SPEC_ROOT>`도 이 값으로 읽는다.
 - **`<S>`** — 이번 구현 spec 폴더 `<SPEC_ROOT>/<spec-name>`.
 
 docs 저장소의 로컬 경로는 머신마다 달라 메인 체크아웃의 `.spec-harness/local.json`(커밋하지 않음)의 `docs_repo`에 둔다. 없으면 사용자에게 묻고 `python3 "<EXEC>" set-docs-repo <경로>`로 기록한다. 설정(`.spec-harness/config.json`)의 `upstream.on_newer_compatible`은 minor 새 버전(구현을 다시 확인할 필요 없음)이 있을 때 알리기만 할지(`warn`, 기본) 막을지(`block`)다.
@@ -47,7 +48,7 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 ## 게이트
 
-`<RUN_DIR>/SKILL.md`의 게이트 표에서 Execution(실행) 이후는 그대로 적용된다. 그 앞은 이렇다.
+`<CORE_DIR>/references/conventions.md`의 게이트 표에서 Execution(실행) 이후는 그대로 적용된다. 그 앞은 이렇다.
 
 | 단계 | 게이트 | 누가 막나 |
 | --- | --- | --- |
@@ -77,12 +78,12 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 ## 흐름
 
-`run`의 단계 파일을 쓸 때 단계 번호는 이 표의 이름으로 바꿔 읽는다. "명세 묶음으로 되돌아간다"와 "Interview로 되돌아간다"는 이 skill에서 "docs 저장소의 기능 변경으로 보낸다"다. 화면의 정상 흐름만 바뀌면 Scope로 되돌아간다.
+공용 단계 파일을 쓸 때 단계 번호는 이 표의 이름으로 바꿔 읽는다. "명세 묶음으로 되돌아간다"와 "Interview로 되돌아간다"는 이 skill에서 "docs 저장소의 기능 변경으로 보낸다"다. 화면의 정상 흐름만 바뀌면 Scope로 되돌아간다.
 
 ### 1. Import
 
-1. 사용자에게 가져올 버전과 이번 작업의 제목을 확인하고, `<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 1~2를 따라 작업 공간(worktree)을 만든다. 이름(`<name>`)과 구현 spec 폴더 이름은 `F01-v1-<작업 제목 slug>`이고, 종류(`<type>`) 기본값은 `feature`, 구현 버그 수정이면 `fix`다(예: `feature/F02-v1-order-create-api`).
-2. `python3 "<EXEC>" init-checklist <S> --workflow implement`. 출력은 `<RUN_DIR>/references/stages/specify.md`의 "작업 공간 준비" 3과 같이 다룬다.
+1. 사용자에게 가져올 버전과 이번 작업의 제목을 확인하고, `<CORE_DIR>/references/stages/specify.md`의 "작업 공간 준비" 1~2를 따라 작업 공간(worktree)을 만든다. 이름(`<name>`)과 구현 spec 폴더 이름은 `F01-v1-<작업 제목 slug>`이고, 종류(`<type>`) 기본값은 `feature`, 구현 버그 수정이면 `fix`다(예: `feature/F02-v1-order-create-api`).
+2. `python3 "<EXEC>" init-checklist <S> --workflow implement`. 출력은 `<CORE_DIR>/references/stages/specify.md`의 "작업 공간 준비" 3과 같이 다룬다.
 3. `python3 "<EXEC>" import-feature <S> --version F01-v1`. 출력을 이렇게 다룬다.
    - `newer_versions`: 더 새 버전이 있다고 알리고 가져올 버전을 다시 확인한다.
    - `dependency_updates`: 의존 기능에 새 major가 나와 docs 저장소가 이 기능을 아직 맞춰 보지 않았다고 알린다. 사용자가 docs 저장소에 재확인을 요청하고 기다릴지, 이 버전으로 진행할지 고른다. 진행하면 `python3 "<EXEC>" apply-later <S> --version <latest>`로 기록한다.
@@ -96,11 +97,11 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 - 가져온 요구의 일부만 맡으면 어디까지인지 적고, 나머지를 어느 구현 spec이 맡는지 적는다.
 - 플랫폼 요구(`P-FR`)는 더할 수 있다. 가져온 요구를 바꾸거나 약하게 만들거나, 가져온 시나리오와 다른 결과를 내는 플랫폼 요구는 둘 수 없다. 가져온 약속(반드시·금지)을 모두 지키는 한 내부 상태·전이·처리를 더하는 것은 다른 결과가 아니다.
 - 화면이 있으면 **정상 흐름**을 여기서 먼저 정해 `## 정상 흐름`에 적는다. 기능 spec은 화면 이동을 정하지 않으므로 여기가 그것을 정하는 한 곳이다. 어느 화면에서 무엇을 하면 어느 화면으로 가는지다(예: "다시 결제하기를 누르면 어느 화면으로 가나"). 예외는 Clarify에서 묻는다.
-- `<RUN_DIR>/references/stages/specify.md`대로 작성 전에 이 저장소의 루트 문서와 부딪히는지 확인한다.
+- `<CORE_DIR>/references/stages/specify.md`대로 작성 전에 이 저장소의 루트 문서와 부딪히는지 확인한다.
 
 ### 3. Clarify
 
-`<RUN_DIR>/references/stages/clarify.md`를 따르되 **플랫폼 안의 모호함만** 다룬다(서버: 마이그레이션·데이터 보존, 앱: 기기에 저장하는 개인정보 등). 가져온 요구·완료 기준을 정해진 결과로 두고, 화면이 있으면 `## 정상 흐름`을 따라 거꾸로 거슬러 온다. 정상 흐름이 바뀌어야 하면 Scope로 돌아가 먼저 정한다. 묻기 전에 가져온 `spec.md`·`scenarios.md`·`contract.md`·`interview.md`에서 답을 찾는다. 있으면 인용하고 묻지 않는다. 질문 큐는 기능 spec이 구현 저장소에 맡긴 것(인터뷰 기록의 `## 구현 저장소에 맡김`, Edge Cases의 `구현 저장소의 공통 처리에 맡김` 줄)에서 출발한다. 설정의 `common_handling`이 가리키는 공통 처리 문서가 있으면, 공통 처리에 맡긴 상황과 시나리오가 정하지 않은 계약 오류를 먼저 그 문서의 유형에 대 보고 맞으면 묻지 않는다. 모호함이 가져온 요구·시나리오·계약 수준이면 멈추고, docs 저장소에 기능 변경 요청을 낸 뒤 `spec.md`의 `## docs 저장소에 낸 변경 요청`에 적고 새 버전을 기다린다. `upstream/`을 고치지 않는다.
+`<CORE_DIR>/references/stages/clarify.md`를 따르되 **플랫폼 안의 모호함만** 다룬다(서버: 마이그레이션·데이터 보존, 앱: 기기에 저장하는 개인정보 등). 가져온 요구·완료 기준을 정해진 결과로 두고, 화면이 있으면 `## 정상 흐름`을 따라 거꾸로 거슬러 온다. 정상 흐름이 바뀌어야 하면 Scope로 돌아가 먼저 정한다. 묻기 전에 가져온 `spec.md`·`scenarios.md`·`contract.md`·`interview.md`에서 답을 찾는다. 있으면 인용하고 묻지 않는다. 질문 큐는 기능 spec이 구현 저장소에 맡긴 것(인터뷰 기록의 `## 구현 저장소에 맡김`, Edge Cases의 `구현 저장소의 공통 처리에 맡김` 줄)에서 출발한다. 설정의 `common_handling`이 가리키는 공통 처리 문서가 있으면, 공통 처리에 맡긴 상황과 시나리오가 정하지 않은 계약 오류를 먼저 그 문서의 유형에 대 보고 맞으면 묻지 않는다. 모호함이 가져온 요구·시나리오·계약 수준이면 멈추고, docs 저장소에 기능 변경 요청을 낸 뒤 `spec.md`의 `## docs 저장소에 낸 변경 요청`에 적고 새 버전을 기다린다. `upstream/`을 고치지 않는다.
 
 ### 4. Verification
 
@@ -108,7 +109,7 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 ### 5. Design
 
-`<RUN_DIR>/references/stages/design.md`를 따른다. 다른 점:
+`<CORE_DIR>/references/stages/design.md`를 따른다. 다른 점:
 
 - 서버는 run의 설계 템플릿을 그대로 쓴다. 앱은 `screens.md`·`data-layer.md`(`<SKILL_DIR>/templates/`)를 쓴다.
 - "명세 묶음 종료·동결" 절은 적용하지 않는다. 동결은 docs 저장소에서 이미 끝났다.
@@ -117,19 +118,19 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 ### 6. Design Review
 
-`<RUN_DIR>/references/stages/analyze.md`의 회차부터 다시 검사까지와 `<RUN_DIR>/references/stages/polish.md`(문장 다듬기)를 따른다. 결과 파일은 `<S>/review-design.json`, 검사 대상 고정은 `start-review <S> --stage "Design Review"`, 닫기는 `close-review <S> --stage "Design Review"`다. 검사관에게 넘기는 검사 범위는 `<SKILL_DIR>/references/design-review.md`에 있다.
+`<CORE_DIR>/references/stages/analyze.md`의 회차부터 다시 검사까지와 `<CORE_DIR>/references/stages/polish.md`(문장 다듬기)를 따른다. 결과 파일은 `<S>/review-design.json`, 검사 대상 고정은 `start-review <S> --stage "Design Review"`, 닫기는 `close-review <S> --stage "Design Review"`다. 검사관에게 넘기는 검사 범위는 `<SKILL_DIR>/references/design-review.md`에 있다.
 
 ### 7. Steps
 
-`<RUN_DIR>/references/stages/steps.md`를 따른다. step의 `## 검증 대상`은 가져온 시나리오(`F01-SCN-…`)와 플랫폼 시나리오(`P-SCN-…`)를 가리킨다.
+`<CORE_DIR>/references/stages/steps.md`를 따른다. step의 `## 검증 대상`은 가져온 시나리오(`F01-SCN-…`)와 플랫폼 시나리오(`P-SCN-…`)를 가리킨다.
 
 ### 8. Analyze
 
-`<RUN_DIR>/references/stages/analyze.md`를 그대로 따른다(`start-review <S> --stage Analyze`, `close-analyze <S>`). 검사관 프롬프트에는 `<SKILL_DIR>/references/design-review.md`의 "Analyze에 더하는 것"을 함께 넣는다.
+`<CORE_DIR>/references/stages/analyze.md`를 그대로 따른다(`start-review <S> --stage Analyze`, `close-analyze <S>`). 검사관 프롬프트에는 `<SKILL_DIR>/references/design-review.md`의 "Analyze에 더하는 것"을 함께 넣는다.
 
 ### 9~11. Execution · PR Review · Root Sync
 
-`<RUN_DIR>/references/stages/execution.md`·`pr-review.md`·`root-sync.md`를 따른다. 다른 점:
+`<CORE_DIR>/references/stages/execution.md`·`pr-review.md`·`root-sync.md`를 따른다. 다른 점:
 
 - developer는 가져온 요구·시나리오·계약과 `verification.md`를 함께 받는다. `upstream/`은 고치지 않는다.
 - preflight가 `upstream/`이 그대로인지와 docs 저장소의 새 버전을 함께 본다. 이 기능의 major 새 버전이 있으면 막힌다. 사용자가 지금 다시 가져와 Scope부터 다시 볼지, 이 버전으로 마치고 다음 새 버전 반영 작업에서 할지 고른다. 뒤쪽이면 `apply-later <S> --version <버전>`으로 기록하고, 그 뒤로는 막지 않는다. 의존 기능의 major 새 버전과 minor 새 버전은 `upstream_notes`로 알린다. 알림이 오면 사용자에게 전한다.

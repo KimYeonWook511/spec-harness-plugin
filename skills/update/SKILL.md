@@ -8,7 +8,9 @@ description: spec-harness 플러그인을 새 버전으로 업데이트한 뒤 �
 저장소를 맞춘 버전은 `.spec-harness/config.json`의 `plugin_version`에 남는다. 맞출 일은 [migrations.md](migrations.md)에 버전별로 있다.
 
 - **`<SKILL_DIR>`** — 이 skill의 base directory 절대경로.
-- **`<EXEC>`** — `<SKILL_DIR>/../run/scripts/execute.py`.
+- **`<PLUGIN_DIR>`** — `<SKILL_DIR>/../..` (플러그인 루트).
+- **`<CORE_DIR>`** — `<PLUGIN_DIR>/core`.
+- **`<EXEC>`** — `<CORE_DIR>/scripts/execute.py`.
 
 ---
 

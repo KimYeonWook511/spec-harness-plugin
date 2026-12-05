@@ -12,7 +12,9 @@ description: 끝난 내부 spec·구현 spec들의 실행 기록을 돌아보고
 - **`<SPEC_ROOT>`** — `.spec-harness/config.json`의 `run_root`, 없으면 `docs/spec-harness/specs`.
 - **`<IMPLEMENT_ROOT>`** — 같은 설정의 `implement_root`, 없으면 `docs/spec-harness/implementations`.
 - **`<SKILL_DIR>`** — 이 skill의 base directory 절대경로.
-- **`<PLUGIN_DIR>`** — `<SKILL_DIR>`에서 두 단계 위.
+- **`<PLUGIN_DIR>`** — `<SKILL_DIR>/../..` (플러그인 루트).
+- **`<CORE_DIR>`** — `<PLUGIN_DIR>/core`.
+- **`<EXEC>`** — `<CORE_DIR>/scripts/execute.py`.
 
 ## 재료
 
@@ -24,7 +26,7 @@ description: 끝난 내부 spec·구현 spec들의 실행 기록을 돌아보고
 | `<SPEC_ROOT>/_retro/*.md` | 이전 회고에서 반영·보류한 것 |
 | 사용자 피드백 | 기록에 남지 않은 불편 |
 
-시도 결과(`outcome`) 값과 `runs`의 뜻은 `<PLUGIN_DIR>/skills/run/references/phase-files.md`의 phase `index.json` 절에 있다.
+시도 결과(`outcome`) 값과 `runs`의 뜻은 `<CORE_DIR>/references/phase-files.md`의 phase `index.json` 절에 있다.
 
 ## 절차
 
@@ -39,7 +41,7 @@ python3 "<SKILL_DIR>/scripts/collect.py" --archive-root <SPEC_ROOT> --archive-ro
 Root Sync(루트 문서 반영) 전인 spec을 넣으려면 먼저 이력을 만든 뒤 폴더를 직접 넘긴다.
 
 ```bash
-python3 "<PLUGIN_DIR>/skills/run/scripts/execute.py" export-history <작업 폴더>
+python3 "<EXEC>" export-history <작업 폴더>
 python3 "<SKILL_DIR>/scripts/collect.py" <작업 폴더>
 ```
 

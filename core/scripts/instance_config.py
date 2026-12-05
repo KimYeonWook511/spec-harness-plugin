@@ -63,8 +63,8 @@ DEFAULTS: dict = {
 # 플러그인이 싣고 있는 기본 템플릿 위치(이 스크립트 기준).
 BUILTIN_TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates" / "spec"
 
-# 방법론 선언이 사는 곳. 이 스크립트는 skills/run/scripts/ 아래이므로 플러그인 루트는 세 단계 위다.
-PLUGIN_DIR = Path(__file__).resolve().parents[3]
+# 방법론 선언이 사는 곳. 이 스크립트는 core/scripts/ 아래이므로 플러그인 루트는 두 단계 위다.
+PLUGIN_DIR = Path(__file__).resolve().parents[2]
 METHODOLOGY_DIR = PLUGIN_DIR / "methodologies"
 
 
