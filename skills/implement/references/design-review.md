@@ -1,6 +1,6 @@
 # 검사 범위 (Design Review(설계 검사) · Analyze(문서 검사))
 
-검사관 프롬프트에 검사관 공통 규칙(`<CORE_DIR>/references/analysis-contract.md`) 경로, `<CORE_DIR>/references/stages/analyze.md`의 그 검사관 표와 HIGH 기준과 함께 아래 블록을 넣는다. HIGH 기준에는 "계약 밖의 상대 동작에 기대어 경계나 가져온 약속이 깨진다"를 더한다.
+검사관 프롬프트에 검사관 공통 규칙(`<CORE_DIR>/references/analyzer-guide.md`) 경로, `<CORE_DIR>/references/stages/analyze.md`의 그 검사관 표와 HIGH 기준과 함께 아래 블록을 넣는다. HIGH 기준에는 "계약 밖의 상대 동작에 기대어 경계나 가져온 약속이 깨진다"를 더한다.
 
 ## Design Review
 

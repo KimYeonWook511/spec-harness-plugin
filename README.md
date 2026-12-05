@@ -92,7 +92,7 @@ flowchart TD
 | [rules](agents/analyzer-rules.md) | `CLAUDE.md`와 저장소 규칙 위반 |
 | [clarity](agents/analyzer-clarity.md) | 측정 기준 없는 요구 · 읽는 사람마다 다르게 만들 문장 |
 
-발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](core/references/analysis-contract.md)에, 검사관마다 무엇을 찾고 얼마나 심각하게 보는지는 [analyze.md](core/references/stages/analyze.md)에 있다.
+발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [analyzer-guide.md](core/references/analyzer-guide.md)에, 검사관마다 무엇을 찾고 얼마나 심각하게 보는지는 [analyze.md](core/references/stages/analyze.md)에 있다.
 
 고친 뒤에는 그 발견을 낸 검사관이 고친 곳만 다시 본다. 첫 회차 뒤 고친 것이 있으면 닫기 전에 새 검사관 여섯이 전체를 한 번 더 보고, 이때는 CRITICAL·HIGH만 올린다. MEDIUM·LOW만 남으면 멈추고 기록만 남길지 묻는다. 회차와 끝내는 기준은 [analyze.md](core/references/stages/analyze.md)에 있다.
 
@@ -287,6 +287,6 @@ docs 저장소는 `/.spec-harness/run/`과 `features/*/workflow-checklist.json`�
 | --- | --- |
 | `skills/` | run · feature · implement · adr-lint · retro · guide · update |
 | `workflows/execute.js` | 실행 워크플로 |
-| `agents/` | 검사관 6 (`analyzer-*`), 문장 다듬기 (`doc-polisher`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
+| `agents/` | 검사관 6 (`analyzer-*`), 기능 spec 검사관 4 (`feature-analyzer-*`), 문장 다듬기 (`doc-polisher`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
 | `methodologies/` | 켜서 쓰는 방법론 (`ddd`, `bdd`) |
 | `hooks/` | 실행 로그 기록, Root Sync 전 머지 확인 |

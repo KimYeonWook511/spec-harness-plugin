@@ -11,7 +11,7 @@
 | `analyzer-rules` | `rule_docs`가 정한 구조·의존 방향·예외 처리 위반, 핵심 산출물 누락 |
 | `analyzer-clarity` | 측정 기준 없는 요구, 미해소 표시, 용어 불일치, 중복·충돌 |
 
-**나눈 이유는 한 에이전트가 열 가지를 한 번에 보면 뒤쪽이 얕아지기 때문이다.** 그래서 각 발견 유형은 **정확히 한 검사관에게만** 배정한다 — 두 곳에 두면 규칙이 갈라진다. 검사관 공통 규칙(읽기만 한다·입력·심각도·응답 형식)은 `<CORE_DIR>/references/analysis-contract.md` 하나에 있다.
+**나눈 이유는 한 에이전트가 열 가지를 한 번에 보면 뒤쪽이 얕아지기 때문이다.** 그래서 각 발견 유형은 **정확히 한 검사관에게만** 배정한다 — 두 곳에 두면 규칙이 갈라진다. 검사관 공통 규칙(읽기만 한다·입력·심각도·응답 형식)은 `<CORE_DIR>/references/analyzer-guide.md` 하나에 있다.
 
 ## 찾을 것과 기본 심각도
 
@@ -111,7 +111,7 @@ python3 "<EXEC>" start-review <SPEC_ROOT>/<spec-name> --stage Analyze
 새로 띄울 때는 여섯을 한 번에 띄우고, 이어 보기에서 다시 부를 수 있게 돌려받은 agent 이름이나 id를 적어 둔다. 각 프롬프트에 아래를 넣는다.
 
 - spec 폴더 경로 `<SPEC_ROOT>/<spec-name>/`
-- 검사관 공통 규칙 경로 `<CORE_DIR>/references/analysis-contract.md`
+- 검사관 공통 규칙 경로 `<CORE_DIR>/references/analyzer-guide.md`
 - 위 "찾을 것과 기본 심각도"의 그 검사관 표와 HIGH 기준
 - 활성 방법론 이름과 각 manifest 경로 (없으면 없다고 밝힌다)
 - 닫기 전 회차면 그 사실과 이전 `analysis.json` 경로
@@ -134,7 +134,7 @@ python3 "<EXEC>" start-review <SPEC_ROOT>/<spec-name> --stage Analyze
 - 어느 검사관도 발견을 못 냈어도 그 검사관의 `not_applicable`은 남긴다 — 무엇을 보고 없다고 했는지가 근거다.
 - **권고가 서로 부딪히면 표시한다.** 한 검사관의 권고대로 고치면 다른 검사관의 발견이 생기는 경우다. 두 항목에 `conflicts_with`로 서로의 id를 적고, 항목별 처리에서 한 질문으로 묶는다. 선택지마다 그대로 고치면 다음 회차에 어떤 발견을 부를지 함께 적는다.
 - `external`이 `가정`인 발견은 묻기 전에 메인이 그 서비스의 문서로 확인한다. 확인되면 `확인됨`으로 바꾸고, 문서와 다르면 근거를 적어 반려한다. 확인할 수 없으면 가정이라는 사실을 사용자에게 함께 보인다. 가정인 채로 MEDIUM보다 높게 올라온 것은 MEDIUM으로 내린다.
-- 실패 시나리오(`scenario`) 없이 CRITICAL·HIGH로 올라온 발견은 MEDIUM으로 내리고 그 사실을 적는다(`analysis-contract.md`의 심각도 규칙).
+- 실패 시나리오(`scenario`) 없이 CRITICAL·HIGH로 올라온 발견은 MEDIUM으로 내리고 그 사실을 적는다(`analyzer-guide.md`의 심각도 규칙).
 
 ## 항목별 처리
 
