@@ -11,7 +11,7 @@
 | `analyzer-rules` | `rule_docs`가 정한 구조·의존 방향·예외 처리 위반, 핵심 산출물 누락 |
 | `analyzer-clarity` | 측정 기준 없는 요구, 미해소 표시, 용어 불일치, 중복·충돌 |
 
-**나눈 이유는 한 에이전트가 열 가지를 한 번에 보면 뒤쪽이 얕아지기 때문이다.** 그래서 각 발견 유형은 **정확히 한 검사관에게만** 배정한다 — 두 곳에 두면 규칙이 갈라진다. 검사관 공통 규칙(읽기만 한다·입력·심각도·응답 형식)은 `<SKILL_DIR>/references/analysis-contract.md` 하나에 있다.
+**나눈 이유는 한 에이전트가 열 가지를 한 번에 보면 뒤쪽이 얕아지기 때문이다.** 그래서 각 발견 유형은 **정확히 한 검사관에게만** 배정한다 — 두 곳에 두면 규칙이 갈라진다. 검사관 공통 규칙(읽기만 한다·입력·심각도·응답 형식)은 `<CORE_DIR>/references/analysis-contract.md` 하나에 있다.
 
 ## 찾을 것과 기본 심각도
 
@@ -105,13 +105,13 @@ HIGH 기준은 "실패 시나리오대로면 구현이 막히거나, 구현하�
 회차마다 검사관에게 보내기 직전에 검사 대상 문서를 고정한다. 닫을 때 이 고정본과 대조해, 검사가 본 문서와 닫는 문서가 같은지 확인한다.
 
 ```bash
-python3 "<SKILL_DIR>/scripts/execute.py" start-review <SPEC_ROOT>/<spec-name> --stage Analyze
+python3 "<EXEC>" start-review <SPEC_ROOT>/<spec-name> --stage Analyze
 ```
 
 새로 띄울 때는 여섯을 한 번에 띄우고, 이어 보기에서 다시 부를 수 있게 돌려받은 agent 이름이나 id를 적어 둔다. 각 프롬프트에 아래를 넣는다.
 
 - spec 폴더 경로 `<SPEC_ROOT>/<spec-name>/`
-- 검사관 공통 규칙 경로 `<PLUGIN_DIR>/skills/run/references/analysis-contract.md`
+- 검사관 공통 규칙 경로 `<CORE_DIR>/references/analysis-contract.md`
 - 위 "찾을 것과 기본 심각도"의 그 검사관 표와 HIGH 기준
 - 활성 방법론 이름과 각 manifest 경로 (없으면 없다고 밝힌다)
 - 닫기 전 회차면 그 사실과 이전 `analysis.json` 경로
@@ -125,7 +125,7 @@ python3 "<SKILL_DIR>/scripts/execute.py" start-review <SPEC_ROOT>/<spec-name> --
 
 ## 모으기 — `<SPEC_ROOT>/<spec-name>/analysis.json`
 
-검사관들은 읽기만 해서 파일을 못 쓴다. 각자 리포트 끝에 JSON 블록을 내고, **메인이 그것들을 모아** `analysis.json`으로 저장한다. 스키마는 `<SKILL_DIR>/references/phase-files.md`를 따른다.
+검사관들은 읽기만 해서 파일을 못 쓴다. 각자 리포트 끝에 JSON 블록을 내고, **메인이 그것들을 모아** `analysis.json`으로 저장한다. 스키마는 `<CORE_DIR>/references/phase-files.md`를 따른다.
 
 병합 규칙:
 
@@ -151,7 +151,7 @@ CRITICAL과 HIGH를 `AskUserQuestion`으로 처리한다(한 호출에 최대 4�
 
 **장치나 절차를 더하는 안을 추천하려면, 그것이 새로 여는 실패 경로를 먼저 찾아 대가에 적는다.** 그 경로가 고치려는 문제만큼 무거우면 좁히거나 빼거나 근거를 남기고 넘기는 안을 추천한다. 더한 장치는 다음 검사에서 그 자체가 발견이 된다.
 
-**고치려면 원하는 결과, 핵심 흐름, 만들지 않는 것이 바뀌어야 하는 발견은 문장을 더해 메우지 않는다.** 범위가 바뀐다고 알리고 `SKILL.md`의 "명세 묶음 안에서 되돌아오는 길"을 따른다.
+**고치려면 원하는 결과, 핵심 흐름, 만들지 않는 것이 바뀌어야 하는 발견은 문장을 더해 메우지 않는다.** 범위가 바뀐다고 알리고 `<CORE_DIR>/references/conventions.md`의 "명세 묶음 안에서 되돌아오는 길"을 따른다.
 
 **고칠 때는 `same_kind`까지 함께 고친다.** 지적된 한 곳만 고치면 같은 종류의 다른 곳이 다음 검사에서 새 발견으로 돌아온다.
 
@@ -177,7 +177,7 @@ CRITICAL과 HIGH를 `AskUserQuestion`으로 처리한다(한 호출에 최대 4�
 Analyze는 `set-stage`로 닫지 않는다. 아래 명령이 확인하고 닫는다.
 
 ```bash
-python3 "<SKILL_DIR>/scripts/execute.py" close-analyze <SPEC_ROOT>/<spec-name>
+python3 "<EXEC>" close-analyze <SPEC_ROOT>/<spec-name>
 ```
 
 - **CRITICAL은 반려(근거를 남기고 넘김)만 통과한다.** `fixed`는 막힌다 — "고치기로 했다"는 의사일 뿐이고, 고쳤는지는 **다시 검사해 그 발견이 사라지는 것**으로만 확인된다.

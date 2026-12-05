@@ -1,7 +1,7 @@
 # phase 파일 구조 · AC 스키마 · agent 응답 형식 (spec-harness)
 
 spec-harness가 다루는 phase 디렉터리의 파일 구조와, 각 단계가 주고받는 데이터 형식을 정의한다.
-SKILL.md의 흐름을 이해한 뒤, 구체 스펙이 필요할 때 이 문서를 참조하라.
+각 skill의 `SKILL.md`에서 흐름을 이해한 뒤, 구체 스펙이 필요할 때 이 문서를 참조하라.
 
 ## 목차
 1. 디렉터리 레이아웃
@@ -46,7 +46,7 @@ SKILL.md의 흐름을 이해한 뒤, 구체 스펙이 필요할 때 이 문서�
 
 > step 문서·phase index 골격도 템플릿 폴더에 있다(`step.md`·`phase-index.json`). 기계가 헤더 문자열로 파싱하므로 이 둘은 템플릿에서 복사해 쓴다.
 
-> spec 문서 템플릿은 템플릿 폴더에 있다(`SKILL.md`의 자리표시자 `<TEMPLATE_DIR>`). checklist는 Specify(2)에서 `init-checklist`로, 설계 문서는 Design(5, 설계)에서 필요한 것만 만든다.
+> spec 문서 템플릿은 템플릿 폴더에 있다(`<CORE_DIR>/references/conventions.md`의 자리표시자 `<TEMPLATE_DIR>`). checklist는 Specify(2)에서 `init-checklist`로, 설계 문서는 Design(5, 설계)에서 필요한 것만 만든다.
 
 저장소의 루트 문서(ADR·규칙 문서 등)는 전역 베이스다.
 spec 문서가 이번 작업의 구체 결정, 루트 문서가 전역 원칙이다(충돌 시 spec 우선).
@@ -124,7 +124,7 @@ finalizer가 phase 완료 시 해당 phase status를 `completed`로 동기화한
 ### workflow-checklist.json (Stage 진행 + 실행 전 게이트)
 
 하네스 흐름(`harness`)의 10개 Stage 진행을 기록한다. **spec 레벨에 하나** 두며(`<spec>/workflow-checklist.json`, spec 폴더 바로 아래),
-Specify(2)에서 `init-checklist`가 만든다. 단계 목록은 `<SKILL_DIR>/stages.json`이 정하며, 저장소 템플릿으로 바꿀 수 없다 — 단계를 빼서 게이트를 여는 길을 막기 위해서다.
+Specify(2)에서 `init-checklist`가 만든다. 단계 목록은 `<CORE_DIR>/stages.json`이 정하며, 저장소 템플릿으로 바꿀 수 없다 — 단계를 빼서 게이트를 여는 길을 막기 위해서다.
 
 ```json
 {

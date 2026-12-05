@@ -50,16 +50,16 @@ flowchart TD
 
 | 묶음 | 단계 | 하는 일 |
 | --- | --- | --- |
-| 명세 | [1 Interview](skills/run/references/stages/interview.md) | 기존 코드·문서를 읽고, 가능성을 넓혀 보며 사용자가 원하는 것을 찾는다 |
-| | [2 Specify](skills/run/references/stages/specify.md) | 작업 공간을 만들고 찾은 것을 `spec.md`에 요구와 완료 기준으로 쓴다 |
-| | [3 Clarify](skills/run/references/stages/clarify.md) | 정해진 결과에서 거꾸로 거슬러 오며 세부와 예외를 사용자와 정한다 |
-| | [4 Scenarios](skills/run/references/stages/scenarios.md) | 요구마다 어떻게 확인할지 정한다 |
-| | [5 Design](skills/run/references/stages/design.md) | 설계 문서와 phase(한 번에 통합하고 검증할 단위)를 정한다. 여기서 요구와 꼭 지킬 시나리오(`불변`)를 고정한다(동결) |
-| 변환·검증 | [6 Steps](skills/run/references/stages/steps.md) | step으로 나누고 step마다 AC를 쓴다 |
-| | [7 Analyze](skills/run/references/stages/analyze.md) | 검사관 여섯이 문서를 나눠 검사한다 |
-| 실행 | [8 Execution](skills/run/references/stages/execution.md) | 실행 워크플로가 step마다 구현 → AC → 검토 → 커밋을 돈다 |
-| | [9 PR Review](skills/run/references/stages/pr-review.md) | 사람이 PR을 검토한다 |
-| | [10 Root Sync](skills/run/references/stages/root-sync.md) | 저장소의 지금 상태를 적는 문서(루트 문서: ADR, API 명세 등)에 반영하고 내부 spec 폴더를 `_archive/`로 옮긴다 |
+| 명세 | [1 Interview](core/references/stages/interview.md) | 기존 코드·문서를 읽고, 가능성을 넓혀 보며 사용자가 원하는 것을 찾는다 |
+| | [2 Specify](core/references/stages/specify.md) | 작업 공간을 만들고 찾은 것을 `spec.md`에 요구와 완료 기준으로 쓴다 |
+| | [3 Clarify](core/references/stages/clarify.md) | 정해진 결과에서 거꾸로 거슬러 오며 세부와 예외를 사용자와 정한다 |
+| | [4 Scenarios](core/references/stages/scenarios.md) | 요구마다 어떻게 확인할지 정한다 |
+| | [5 Design](core/references/stages/design.md) | 설계 문서와 phase(한 번에 통합하고 검증할 단위)를 정한다. 여기서 요구와 꼭 지킬 시나리오(`불변`)를 고정한다(동결) |
+| 변환·검증 | [6 Steps](core/references/stages/steps.md) | step으로 나누고 step마다 AC를 쓴다 |
+| | [7 Analyze](core/references/stages/analyze.md) | 검사관 여섯이 문서를 나눠 검사한다 |
+| 실행 | [8 Execution](core/references/stages/execution.md) | 실행 워크플로가 step마다 구현 → AC → 검토 → 커밋을 돈다 |
+| | [9 PR Review](core/references/stages/pr-review.md) | 사람이 PR을 검토한다 |
+| | [10 Root Sync](core/references/stages/root-sync.md) | 저장소의 지금 상태를 적는 문서(루트 문서: ADR, API 명세 등)에 반영하고 내부 spec 폴더를 `_archive/`로 옮긴다 |
 
 어느 단계에서든 원하는 결과, 핵심 흐름, 만들지 않는 것이 바뀌어야 하면 Interview로 되돌아가 그 부분만 다시 찾는다.
 
@@ -67,7 +67,7 @@ flowchart TD
 
 ### 게이트
 
-조건을 채우지 못하면 다음으로 넘어가지 않는 지점을 게이트라고 한다. 내가 언제 답하고 막히면 무엇을 하는지는 [사용 안내](skills/guide/SKILL.md#언제-내가-답해야-하나)에, 게이트 전체와 막는 방법은 [게이트 표](skills/run/SKILL.md#게이트--무엇이-막나)에 있다.
+조건을 채우지 못하면 다음으로 넘어가지 않는 지점을 게이트라고 한다. 내가 언제 답하고 막히면 무엇을 하는지는 [사용 안내](skills/guide/SKILL.md#언제-내가-답해야-하나)에, 게이트 전체와 막는 방법은 [게이트 표](core/references/conventions.md#게이트--무엇이-막나)에 있다.
 
 | 어디서 | 넘어가려면 | 누가 막나 |
 | --- | --- | --- |
@@ -92,11 +92,11 @@ flowchart TD
 | [rules](agents/analyzer-rules.md) | `CLAUDE.md`와 저장소 규칙 위반 |
 | [clarity](agents/analyzer-clarity.md) | 측정 기준 없는 요구 · 읽는 사람마다 다르게 만들 문장 |
 
-발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](skills/run/references/analysis-contract.md)에, 검사관마다 무엇을 찾고 얼마나 심각하게 보는지는 [analyze.md](skills/run/references/stages/analyze.md)에 있다.
+발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](core/references/analysis-contract.md)에, 검사관마다 무엇을 찾고 얼마나 심각하게 보는지는 [analyze.md](core/references/stages/analyze.md)에 있다.
 
-고친 뒤에는 그 발견을 낸 검사관이 고친 곳만 다시 본다. 첫 회차 뒤 고친 것이 있으면 닫기 전에 새 검사관 여섯이 전체를 한 번 더 보고, 이때는 CRITICAL·HIGH만 올린다. MEDIUM·LOW만 남으면 멈추고 기록만 남길지 묻는다. 회차와 끝내는 기준은 [analyze.md](skills/run/references/stages/analyze.md)에 있다.
+고친 뒤에는 그 발견을 낸 검사관이 고친 곳만 다시 본다. 첫 회차 뒤 고친 것이 있으면 닫기 전에 새 검사관 여섯이 전체를 한 번 더 보고, 이때는 CRITICAL·HIGH만 올린다. MEDIUM·LOW만 남으면 멈추고 기록만 남길지 묻는다. 회차와 끝내는 기준은 [analyze.md](core/references/stages/analyze.md)에 있다.
 
-문구는 검사관이 보지 않는다. 닫기 직전에 [doc-polisher](agents/doc-polisher.md)가 `CLAUDE.md`의 문서 작성 규칙으로 문장을 한 번 보고 고칠 곳을 보고한다. 사용자가 고른 것만 고치고 다시 검사하지 않는다([문장 다듬기](skills/run/references/stages/polish.md)).
+문구는 검사관이 보지 않는다. 닫기 직전에 [doc-polisher](agents/doc-polisher.md)가 `CLAUDE.md`의 문서 작성 규칙으로 문장을 한 번 보고 고칠 곳을 보고한다. 사용자가 고른 것만 고치고 다시 검사하지 않는다([문장 다듬기](core/references/stages/polish.md)).
 
 feature의 Review와 implement의 Design Review도 같은 방식으로 돈다. 무엇을 찾고 얼마나 심각하게 볼지는 각 단계 문서가 정한다.
 
@@ -248,7 +248,7 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 
 작업을 시작할 때 `.log4brains.yml`과 ADR 폴더(기본 `docs/adr`, docs 저장소는 `adr`)의 `README.md`·`template.md`·`index.md`에서 빠진 것을 만든다. 이미 있는 파일은 고치지 않는다.
 
-형식이 맞지 않거나 ADR 폴더에 ADR이 아닌 `.md`가 있으면 시작하지 않는다. 쓰는 규칙은 [ADR 작성 규칙](skills/run/templates/root-adr/README.md)에 있다. log4brains는 없어도 된다.
+형식이 맞지 않거나 ADR 폴더에 ADR이 아닌 `.md`가 있으면 시작하지 않는다. 쓰는 규칙은 [ADR 작성 규칙](core/templates/root-adr/README.md)에 있다. log4brains는 없어도 된다.
 
 ### `.spec-harness/local.json` — 머신마다 다름, 커밋하지 않음
 

@@ -30,11 +30,11 @@ git diff --stat $LAST..HEAD -- skills agents workflows hooks methodologies
 | README에 적힌 것 | 대조할 원본 |
 | --- | --- |
 | skill 목록과 설명 | `skills/*/SKILL.md` |
-| 단계 이름과 순서 | `skills/run/stages.json` |
-| 흐름도 | `skills/run/references/stages/`, `workflows/execute.js` |
+| 단계 이름과 순서 | `core/stages.json` |
+| 흐름도 | `core/references/stages/`, `workflows/execute.js` |
 | 검사관과 실행 에이전트 | `agents/*.md` |
-| 설정 키와 기본값 | `skills/run/scripts/instance_config.py`와 그 값을 읽는 스크립트 |
-| 명령 | `python3 skills/run/scripts/execute.py --help` |
+| 설정 키와 기본값 | `core/scripts/instance_config.py`와 그 값을 읽는 스크립트 |
+| 명령 | `python3 core/scripts/execute.py --help` |
 | 설치와 업데이트 | `claude plugin --help`, 실제로 실행한 결과 |
 
 경로와 파일이 있는지는 도구로 확인한다. 확인하지 못한 사실은 README에 적지 않고 사용자에게 알린다.
