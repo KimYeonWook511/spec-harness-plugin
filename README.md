@@ -92,13 +92,13 @@ flowchart TD
 | [rules](agents/analyzer-rules.md) | `CLAUDE.md`와 저장소 규칙 위반 |
 | [clarity](agents/analyzer-clarity.md) | 측정 기준 없는 요구 · 읽는 사람마다 다르게 만들 문장 |
 
-발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [analysis-contract.md](skills/run/references/analysis-contract.md)에, 검사관마다 무엇을 찾고 얼마나 심각하게 보는지는 [analyze.md](skills/run/references/stages/analyze.md)에 있다.
+발견마다 어떤 상황에서 무엇이 잘못되는지를 적는다. 검사관이 함께 지키는 규칙은 [reviewer-rules.md](references/reviewer-rules.md)에 있고, 무엇을 찾고 얼마나 심각하게 보는지는 각 검사관 파일에 있다.
 
 고친 뒤에는 그 발견을 낸 검사관이 고친 곳만 다시 본다. 첫 회차 뒤 고친 것이 있으면 닫기 전에 새 검사관 여섯이 전체를 한 번 더 보고, 이때는 CRITICAL·HIGH만 올린다. MEDIUM·LOW만 남으면 멈추고 기록만 남길지 묻는다. 회차와 끝내는 기준은 [analyze.md](skills/run/references/stages/analyze.md)에 있다.
 
 문구는 검사관이 보지 않는다. 닫기 직전에 [doc-polisher](agents/doc-polisher.md)가 `CLAUDE.md`의 문서 작성 규칙으로 문장을 한 번 보고 고칠 곳을 보고한다. 사용자가 고른 것만 고치고 다시 검사하지 않는다([문장 다듬기](skills/run/references/stages/polish.md)).
 
-feature의 Review와 implement의 Design Review도 같은 방식으로 돈다. 무엇을 찾고 얼마나 심각하게 볼지는 각 단계 문서가 정한다.
+implement의 Design Review는 같은 검사관 여섯이 검사 범위만 바꿔 돈다. feature의 Review는 기능 spec 전용 검사관 넷(`feature-*`)이 같은 방식으로 돈다.
 
 ### Execution — step 하나가 도는 방식
 
@@ -148,7 +148,7 @@ flowchart TB
     S3 -.지킬 수 없는 요구.-> F2
 ```
 
-기능 spec은 저장소 사이 경계의 모양(계약: API, 오류 코드, 요청 규칙)과 서버 밖에서 보이는 약속(이 조건이면 반드시 무엇이 된다, 이 경우에는 무엇이 되지 않는다)만 docs 저장소에서 한 번 정한다. 내부 상태, 처리 방법, 재시도, 화면 이동은 각 구현 저장소가 정하고, 약속을 지키는 한 바꿔도 기능 변경이 아니다([나누는 선](skills/feature/SKILL.md#나누는-선)). 각 구현 저장소는 그 버전을 읽기만 하고, 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 작업 중에 구현을 다시 확인해야 하는 새 버전(major)이 나오면, 실행 직전에 멈추고 지금 다시 가져올지 이번 작업을 마친 뒤 새 작업으로 반영할지 묻는다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `/spec-harness:run`으로 내부 spec을 만들어 한다.
+기능 spec은 저장소 사이 경계의 모양(계약: API, 오류 코드, 요청 규칙)과 서버 밖에서 겪는 결과의 약속(이 조건이면 반드시 무엇이 된다, 이 경우에는 무엇이 되지 않는다)만 docs 저장소에서 한 번 정한다. 내부 상태, 처리 방법, 재시도, 화면 이동은 각 구현 저장소가 정하고, 약속을 지키는 한 바꿔도 기능 변경이 아니다([나누는 선](skills/feature/SKILL.md#나누는-선)). 각 구현 저장소는 그 버전을 읽기만 하고, 어떻게 만들지를 구현 spec에 정한다. 구현하다 기능 spec을 바꿔야 하면 docs 저장소에 변경을 요청해 버전을 올리고 다시 가져온다. 작업 중에 구현을 다시 확인해야 하는 새 버전(major)이 나오면, 실행 직전에 멈추고 지금 다시 가져올지 이번 작업을 마친 뒤 새 작업으로 반영할지 묻는다. 동작이나 계약이 바뀌지 않는 내부 작업(리팩터, 성능, 로깅)은 구현 저장소에서 `/spec-harness:run`으로 내부 spec을 만들어 한다.
 
 | feature 단계 | 하는 일 |
 | --- | --- |
@@ -287,6 +287,7 @@ docs 저장소는 `/.spec-harness/run/`과 `features/*/workflow-checklist.json`�
 | --- | --- |
 | `skills/` | run · feature · implement · adr-lint · retro · guide · update |
 | `workflows/execute.js` | 실행 워크플로 |
-| `agents/` | 검사관 6 (`analyzer-*`), 문장 다듬기 (`doc-polisher`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
+| `agents/` | 검사관 6 (`analyzer-*`, run·implement), 기능 spec 검사관 4 (`feature-*`), 문장 다듬기 (`doc-polisher`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
+| `references/reviewer-rules.md` | 세 skill의 검사관이 함께 지키는 규칙 |
 | `methodologies/` | 켜서 쓰는 방법론 (`ddd`, `bdd`) |
 | `hooks/` | 실행 로그 기록, Root Sync 전 머지 확인 |

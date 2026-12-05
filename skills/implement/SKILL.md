@@ -24,6 +24,7 @@ docs 저장소가 동결한 기능 spec 버전(`F01-v1`)을 가져와, **어떻�
 - **`<SKILL_DIR>`** — 이 skill의 base directory 절대경로.
 - **`<RUN_DIR>`** — `<SKILL_DIR>/../run`.
 - **`<EXEC>`** — `<RUN_DIR>/scripts/execute.py`.
+- **`<PLUGIN_DIR>`** — 이 플러그인의 루트, `<SKILL_DIR>/../..`.
 - **`<SPEC_ROOT>`** — 설정의 `implement_root`, 없으면 `docs/spec-harness/implementations`. 따라 쓰는 `run` 문서의 `<SPEC_ROOT>`도 이 값으로 읽는다.
 - **`<S>`** — 이번 구현 spec 폴더 `<SPEC_ROOT>/<spec-name>`.
 

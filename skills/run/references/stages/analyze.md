@@ -11,82 +11,7 @@
 | `analyzer-rules` | `rule_docs`가 정한 구조·의존 방향·예외 처리 위반, 핵심 산출물 누락 |
 | `analyzer-clarity` | 측정 기준 없는 요구, 미해소 표시, 용어 불일치, 중복·충돌 |
 
-**나눈 이유는 한 에이전트가 열 가지를 한 번에 보면 뒤쪽이 얕아지기 때문이다.** 그래서 각 발견 유형은 **정확히 한 검사관에게만** 배정한다 — 두 곳에 두면 규칙이 갈라진다. 검사관 공통 규칙(읽기만 한다·입력·심각도·응답 형식)은 `<SKILL_DIR>/references/analysis-contract.md` 하나에 있다.
-
-## 찾을 것과 기본 심각도
-
-HIGH 기준은 "실패 시나리오대로면 구현이 막히거나, 구현하는 쪽마다 다르게 만들게 된다"이다.
-
-### `analyzer-traceability`
-
-| 무엇을 찾나 | 기본 심각도 |
-| --- | --- |
-| 대응 시나리오가 0개인 기능 요구사항 | 기본 기능을 막으면 CRITICAL, 그 외 HIGH |
-| 확인 방법이 없는 완료 기준(확인 가능한 것 중에서) | HIGH |
-| `불변` 시나리오에 대응하는 AC가 없다 | **CRITICAL** |
-| 어떤 시나리오에도 대응하지 않는 AC | HIGH |
-| 대응 step이 0개인 요구 | HIGH |
-| 어떤 요구·시나리오에도 걸리지 않는 step | HIGH |
-| `## 검증 대상` 절이 없는 step | HIGH |
-
-### `analyzer-domain`
-
-| 무엇을 찾나 | 기본 심각도 |
-| --- | --- |
-| 위험영역이 미확정으로 남았거나 임의 가정으로 메워졌다 | **CRITICAL** |
-| 위험영역에 닿는 요구의 시나리오가 `유동`으로만 표시됐다 | **CRITICAL** |
-| 상태 전이가 있는 엔티티인데 전이 규칙이 비어 있다 | **CRITICAL** |
-| 도달할 수 없는 상태, 또는 빠져나올 수 없는 상태 | **CRITICAL** |
-| 금지해야 할 전이를 막는 규칙이 없다 | **CRITICAL** |
-| 엔티티에 식별·유일성 규칙이 없다 | HIGH |
-| `spec.md`와 `data-model.md`의 엔티티·속성이 어긋난다 | MEDIUM |
-
-### `analyzer-concurrency`
-
-| 무엇을 찾나 | 기본 심각도 |
-| --- | --- |
-| 외부 호출이 성공한 뒤 로컬 커밋이 실패했을 때 무엇이 되는지 정해지지 않았다 | **CRITICAL** |
-| 같은 자원을 동시에 만들거나 갱신하는데 결과를 하나로 정하는 규칙이 없다 | **CRITICAL** |
-| 동시에 실행해도 결과가 맞아야 하는 step인데 AC가 단위·부분 테스트만 걸고 실제 경합을 재현하지 않는다 | HIGH |
-| 같은 요청이 두 번 와도 되는지(멱등성) 정해지지 않았다 | HIGH |
-| 외부 시스템 호출(결제·메일·원격 API)이 데이터베이스 트랜잭션 경계 안에 있다 | HIGH |
-| 재시도·타임아웃 정책이 없는 외부 호출 | MEDIUM |
-
-### `analyzer-access`
-
-| 무엇을 찾나 | 기본 심각도 |
-| --- | --- |
-| 호출 주체가 정해지지 않았다 | **CRITICAL** |
-| 신원을 무엇으로 확인하는지 정해지지 않았다 | **CRITICAL** |
-| 식별자만 알면 남의 데이터가 보이는 경로 | **CRITICAL** |
-| 목록·검색이 소유자·권한으로 걸러지지 않는다 | **CRITICAL** |
-| 상태를 바꾸는 요청에 권한 검사가 없다 | **CRITICAL** |
-| 응답이 그 호출자에게 필요 없는 필드를 담는다 | MEDIUM |
-| 권한 실패와 없는 자원의 응답이 달라 존재 여부가 새어 나간다 | MEDIUM |
-
-### `analyzer-rules`
-
-| 무엇을 찾나 | 기본 심각도 |
-| --- | --- |
-| 규칙 문서가 정한 구조·레이어·의존 방향·경계를 어긴다 | **CRITICAL** |
-| 규칙 문서가 정한 예외 처리 규약을 어긴다 | **CRITICAL** |
-| 핵심 spec 산출물(`spec.md`·`plan.md`·시나리오)이 아예 없다 | **CRITICAL** |
-| step이 spec·plan에 없는 파일·컴포넌트를 참조한다 | MEDIUM |
-
-### `analyzer-clarity`
-
-| 무엇을 찾나 | 기본 심각도 |
-| --- | --- |
-| 거의 같은 요구사항이 둘 이상 있다 | HIGH |
-| 서로 충돌하는 요구사항 | HIGH |
-| 측정 기준 없는 형용사("빠른"·"안정적"·"확장 가능") | 보안·성능 속성이면 HIGH, 그 외 MEDIUM |
-| 대상·측정 기준이 없는 요구 | MEDIUM |
-| 미해소 표시(TODO·???·NEEDS CLARIFICATION) | MEDIUM |
-| 같은 개념을 문서마다 다른 이름으로 불러, 두 해석을 구체적으로 쓸 수 있다 | MEDIUM |
-| 풀어쓰지 않은 비유·축약이라 두 해석을 구체적으로 쓸 수 있다 | MEDIUM |
-| `plan.md`에는 있고 `spec.md`에는 없는 엔티티(또는 반대) | MEDIUM |
-| step 순서가 모순된다(기반 작업 전에 그것을 쓰는 step) | MEDIUM |
-| AC가 spec이 정한 것과 다른 것을 확인한다 | MEDIUM |
+**나눈 이유는 한 에이전트가 열 가지를 한 번에 보면 뒤쪽이 얕아지기 때문이다.** 그래서 각 발견 유형은 **정확히 한 검사관에게만** 배정한다 — 두 곳에 두면 규칙이 갈라진다. 검사관 공통 규칙(읽기만 한다·입력·심각도·응답 형식)은 `<PLUGIN_DIR>/references/reviewer-rules.md` 하나에 있다.
 
 ## 회차
 
@@ -110,11 +35,20 @@ python3 "<SKILL_DIR>/scripts/execute.py" start-review <SPEC_ROOT>/<spec-name> --
 
 새로 띄울 때는 여섯을 한 번에 띄우고, 이어 보기에서 다시 부를 수 있게 돌려받은 agent 이름이나 id를 적어 둔다. 각 프롬프트에 아래를 넣는다.
 
-- spec 폴더 경로 `<SPEC_ROOT>/<spec-name>/`
-- 검사관 공통 규칙 경로 `<PLUGIN_DIR>/skills/run/references/analysis-contract.md`
-- 위 "찾을 것과 기본 심각도"의 그 검사관 표와 HIGH 기준
+- 검사관 공통 규칙 경로 `<PLUGIN_DIR>/references/reviewer-rules.md`
+- 아래 검사 범위 블록
 - 활성 방법론 이름과 각 manifest 경로 (없으면 없다고 밝힌다)
 - 닫기 전 회차면 그 사실과 이전 `analysis.json` 경로
+
+```
+검사 범위: 문서 (Analyze)
+읽을 문서: <SPEC_ROOT>/<spec-name>/ 아래
+  spec.md — 기능 요구사항(FR-###), 완료 기준(SC-###), 사용자 시나리오, Edge Cases, 가정, Clarifications
+  plan.md — 구조 결정, 기술 맥락, 원칙 점검, Phase 구성
+  작성된 설계 문서 — architecture.md·data-model.md·db-schema.md·api-spec.md·adr.md 중 있는 것
+  phases/ — phase index, 각 step<N>.md의 구현 지시·## 검증 대상·## Acceptance Criteria
+  시나리오 — scenarios.md, 없으면 spec.md의 ## 확인 방법. 시나리오가 가리키는 요구·완료 기준과 불변/유동 표시를 함께 읽는다
+```
 
 이어 보기는 살려 둔 검사관에게 `SendMessage`로 아래를 보낸다. 앞 회차에서 발견이 없었던 검사관에게는 보내지 않는다. 이어서 말을 걸 수 없으면 새로 띄워 같은 것과 이전 결과 파일 경로를 넘긴다.
 
@@ -134,7 +68,7 @@ python3 "<SKILL_DIR>/scripts/execute.py" start-review <SPEC_ROOT>/<spec-name> --
 - 어느 검사관도 발견을 못 냈어도 그 검사관의 `not_applicable`은 남긴다 — 무엇을 보고 없다고 했는지가 근거다.
 - **권고가 서로 부딪히면 표시한다.** 한 검사관의 권고대로 고치면 다른 검사관의 발견이 생기는 경우다. 두 항목에 `conflicts_with`로 서로의 id를 적고, 항목별 처리에서 한 질문으로 묶는다. 선택지마다 그대로 고치면 다음 회차에 어떤 발견을 부를지 함께 적는다.
 - `external`이 `가정`인 발견은 묻기 전에 메인이 그 서비스의 문서로 확인한다. 확인되면 `확인됨`으로 바꾸고, 문서와 다르면 근거를 적어 반려한다. 확인할 수 없으면 가정이라는 사실을 사용자에게 함께 보인다. 가정인 채로 MEDIUM보다 높게 올라온 것은 MEDIUM으로 내린다.
-- 실패 시나리오(`scenario`) 없이 CRITICAL·HIGH로 올라온 발견은 MEDIUM으로 내리고 그 사실을 적는다(`analysis-contract.md`의 심각도 규칙).
+- 실패 시나리오(`scenario`) 없이 CRITICAL·HIGH로 올라온 발견은 MEDIUM으로 내리고 그 사실을 적는다(`reviewer-rules.md`의 심각도 규칙).
 
 ## 항목별 처리
 

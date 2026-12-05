@@ -1,6 +1,6 @@
 # 검사 범위 (Design Review(설계 검사) · Analyze(문서 검사))
 
-검사관 프롬프트에 검사관 공통 규칙(`<RUN_DIR>/references/analysis-contract.md`) 경로, `<RUN_DIR>/references/stages/analyze.md`의 그 검사관 표와 HIGH 기준과 함께 아래 블록을 넣는다. HIGH 기준에는 "계약 밖의 상대 동작에 기대어 경계나 가져온 약속이 깨진다"를 더한다.
+검사관 프롬프트에 검사관 공통 규칙(`<PLUGIN_DIR>/references/reviewer-rules.md`) 경로와 함께 아래 블록을 넣는다.
 
 ## Design Review
 
@@ -8,6 +8,7 @@
 검사 범위: 구현 설계 (Design Review)
 읽을 문서: <S>/upstream/ 전체(읽기만), <S>/spec.md, <S>/verification.md, <S>/plan.md와 작성된 설계 문서, 설정의 `common_handling`이 가리키는 문서(있으면)
 보지 않는 것: step·AC (아직 없다), 가져온 요구 자체의 옳고 그름 (docs 저장소의 몫)
+HIGH에 더함: 계약 밖의 상대 동작에 기대어 경계나 가져온 약속이 깨진다
 ```
 
 | 검사관 | 질문 |
