@@ -175,7 +175,7 @@ flowchart TB
 
 ## 진행 띠와 진행 패널
 
-`run`·`feature`·`implement`를 쓰는 동안 입력창 위 한 줄에 지금 어느 작업의 어느 단계에서 무엇을 하는지 보인다.
+`/spec-harness:run`·`/spec-harness:feature`·`/spec-harness:implement`를 쓰는 동안 입력창 위 한 줄에 지금 어느 작업의 어느 단계에서 무엇을 하는지 보인다.
 
 ```
 spec-harness:feature › F09-coupon › Review (6/7) — 2회차 · HIGH 1 · 에이전트 feature-analyzer-promise: 약속 검사
@@ -183,7 +183,7 @@ spec-harness:feature › F09-coupon › Review (6/7) — 2회차 · HIGH 1 · �
 
 괄호는 지금 단계의 순서와 단계 수다. `—` 뒤에는 회차, 아직 처리하지 않은 CRITICAL·HIGH 발견 수, Claude가 지금 부른 도구(질문, 문서 쓰기, 에이전트)가 붙는다. 창마다 그 세션이 하는 작업만 보이므로 같은 저장소에서 기능 여럿을 여러 창으로 돌려도 섞이지 않는다. 모든 단계가 끝나면 사라진다.
 
-띠 끝의 `패널 열기` 버튼이나 `/spec-harness-panel`로 대화 옆에 진행 패널을 연다. 패널은 단계마다 끝났는지(✓ 끝남, ▶ 지금, ○ 남음)와 그 단계에서 하는 일 한 줄을 보이고, 검사 단계 아래에는 회차마다 나온 발견 수를 가지로 쌓는다. `/config`에서 spec-harness의 `진행 패널`을 `auto`로 두면 작업을 시작할 때 저절로 열리고, `off`로 두면 패널을 쓰지 않는다. 기본은 `button`이다.
+띠 끝의 `패널 열기` 버튼이나 `/spec-harness-panel`로 대화 옆에 진행 패널을 연다. 패널은 단계마다 끝났는지(✓ 끝남, ▶ 지금, ○ 남음)와 그 단계에서 하는 일 한 줄을 보이고, 검사 단계 아래에는 회차마다 나온 발견 수를 가지로 쌓는다. `/config`에서 spec-harness의 `진행 패널`을 `auto`로 두면 세션에서 단계를 처음 기록할 때 한 번 저절로 열리고, `off`로 두면 패널을 쓰지 않는다. 기본은 `button`이다.
 
 띠와 패널은 Claude Code 2.1.287 이상에서 보인다. 기록 방법과 화면 규칙은 [mods-display.md](core/references/mods-display.md)에 있다.
 
