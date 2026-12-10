@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import type { On } from 'claude-code'
 
-import type { Band } from '../hooks/mods-display-state'
+import type { Display } from '../hooks/mods-display-state'
 
 const BAND = {
   plugin: 'spec-harness',
@@ -18,13 +18,44 @@ const BAND = {
   },
 } as const
 
-const REVIEW: Band = {
+const PANEL = {
+  plugin: 'spec-harness',
+  component: 'Pane',
+  requestId: 'spec-harness-panel',
+  props: {
+    title: 'spec-harness',
+    isFocused: false,
+    bodyColumns: 80,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 20 },
+    view: {},
+  },
+} as const
+
+const STAGES: [string, string][] = [
+  ['Interview', '원하는 결과를 묻는다'],
+  ['Specify', 'spec.md를 쓴다'],
+  ['Review', '검사관 넷이 검사한다'],
+  ['Freeze', '버전 태그를 만든다'],
+]
+
+const REVIEW: Display = {
   skill: 'feature',
   work: 'F09-coupon',
   stage: 'Review',
   order: 6,
   total: 7,
-  detail: ['2회차 · 이어 보기', 'HIGH 1'],
+  note: '2회차',
+  findings: { CRITICAL: 0, HIGH: 1, MEDIUM: 2 },
+  step: null,
+  stages: STAGES.map(([title, summary], i) => ({
+    title,
+    summary,
+    isDone: i < 2,
+    branches: title === 'Review'
+      ? [{ text: '1회차', detail: 'HIGH 3 · MEDIUM 2' }, { text: '2회차', detail: 'HIGH 1 · MEDIUM 2', isActive: true }]
+      : [],
+  })),
 }
 
 // 2.1.341 타입에서 $.tool.call의 결과 타입을 풀다 TS2589가 난다. 결과는 쓰지 않으므로 입력만 맞춘다.
@@ -37,20 +68,20 @@ function seed(on: On, values: Record<string, unknown>) {
 }
 
 test('진행 중인 작업이 있으면 단계와 지금 하는 일을 한 줄로 보인다', async ($, on) => {
-  seed(on, { band: REVIEW, now: '질문: 어느 쪽으로 고칠까요?' })
+  seed(on, { display: REVIEW, now: '질문: 어느 쪽으로 고칠까요?' })
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
     const row = await ui.find({ type: 'Text', text: /F09-coupon/ })
     expect(row?.text).toBe(
-      'spec-harness:feature › F09-coupon › Review (6/7) — 2회차 · 이어 보기 · HIGH 1 · 질문: 어느 쪽으로 고칠까요?',
+      'spec-harness:feature › F09-coupon › Review (6/7) — 2회차 · HIGH 1 · 질문: 어느 쪽으로 고칠까요?',
     )
     await ui.unmount()
   }
 })
 
 test('단계가 없는 skill은 turn이 도는 동안 이름과 지금 하는 일만 보인다', async ($, on) => {
-  seed(on, { band: null, now: 'execute.py plugin-version', skill: 'spec-harness:update' })
+  seed(on, { display: null, now: 'execute.py plugin-version', skill: 'spec-harness:update' })
 
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /update/ }))?.text).toBe(
@@ -64,7 +95,7 @@ test('단계가 없는 skill은 turn이 도는 동안 이름과 지금 하는 �
 })
 
 test('진행 중인 작업도 skill도 없으면 띠를 그리지 않는다', async ($, on) => {
-  seed(on, { band: null, now: '', skill: '' })
+  seed(on, { display: null, now: '', skill: '' })
 
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /spec-harness/ })).toBeUndefined()
@@ -73,7 +104,7 @@ test('진행 중인 작업도 skill도 없으면 띠를 그리지 않는다', as
 
 test('메인 agent의 도구 호출이 지금 하는 일을 채우고, subagent의 것은 넣지 않는다', async ($, on) => {
   on('tool.call', () => ({ result: {} }))
-  seed(on, { band: REVIEW })
+  seed(on, { display: REVIEW })
   const writes: unknown[] = []
   on('state.set', (_, e) => {
     if (e.key === 'now') writes.push(e.value)
@@ -116,4 +147,88 @@ test('이 세션의 agent가 mods-display에 성공하면 그 작업을 이 세�
   await callTool($, { tool: 'Bash', command: calls[0]!, agentId: 'a1' })
 
   expect(works).toEqual(['F01-login', 'login-retry'])
+})
+
+test('진행 패널은 단계마다 끝났는지와 하는 일을, 지금 단계 아래에 가지로 회차를 보인다', async ($, on) => {
+  seed(on, { display: REVIEW, now: '에이전트 feature-analyzer-promise: 약속 검사' })
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...PANEL, surface })
+    const texts = async (pattern: RegExp) => (await ui.findAll({ type: 'Text', text: pattern })).map(t => t.text)
+    expect(await texts(/^[✓▶○]$/)).toEqual(['✓', '✓', '▶', '○'])
+    expect(await texts(/^(Review|검사관 넷이 검사한다)$/)).toEqual(['Review', '검사관 넷이 검사한다'])
+    expect(await texts(/^ +[├└]$/)).toEqual(['  ├', '  └'])
+    expect(await texts(/회차/)).toEqual([
+      '1회차 — HIGH 3 · MEDIUM 2',
+      '2회차 (진행 중) — HIGH 1 · MEDIUM 2',
+    ])
+    expect(await texts(/지금:/)).toEqual(['지금: 에이전트 feature-analyzer-promise: 약속 검사'])
+    await ui.unmount()
+  }
+})
+
+test('진행 패널은 이 세션이 기록한 작업이 없으면 그렇다고 보인다', async ($, on) => {
+  seed(on, { display: null })
+
+  const ui = await $.ui.mount({ ...PANEL, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text' }))?.text).toBe('이 세션이 기록한 진행 중인 작업이 없다.')
+  await ui.unmount()
+})
+
+test('패널 버튼은 패널이 닫혀 있을 때만 띠에 있고, 누르면 패널을 연다', async ($, on) => {
+  const opened: unknown[] = []
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } }
+  })
+  seed(on, { display: REVIEW, isPanelOpen: false })
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await ui.press({ key: 'panel' })
+  expect(opened).toEqual(['spec-harness-panel'])
+  await ui.unmount()
+})
+
+test('패널을 끄면 띠에 버튼이 없다', { options: { panel: 'off' } }, async ($, on) => {
+  seed(on, { display: REVIEW, isPanelOpen: false })
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Button' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('auto면 이 세션이 처음 기록할 때 한 번만 패널을 연다', { options: { panel: 'auto' } }, async ($, on) => {
+  const out = '{"ok": true, "work": "F01-login", "stage": "Review", "path": "/r/x.json"}'
+  on('tool.call', () => ({ result: { stdout: out, stderr: '', interrupted: false } }))
+  const values: Record<string, unknown> = {}
+  on('state.get', (_, e) => ({ value: { value: values[e.key], version: values[e.key] === undefined ? 0 : 1 } }))
+  on('state.set', (_, e) => {
+    values[e.key] = e.value
+    return { value: { isSet: true, version: 1 } }
+  })
+  const opened: unknown[] = []
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } }
+  })
+
+  const command = 'python3 "/x/core/scripts/execute.py" mods-display F01-login Review --workflow feature'
+  await callTool($, { tool: 'Bash', command })
+  await callTool($, { tool: 'Bash', command })
+
+  expect(opened).toEqual(['spec-harness-panel'])
+})
+
+test('button이면 기록해도 패널을 저절로 열지 않는다', async ($, on) => {
+  const out = '{"ok": true, "work": "F01-login", "stage": "Review", "path": "/r/x.json"}'
+  on('tool.call', () => ({ result: { stdout: out, stderr: '', interrupted: false } }))
+  const opened: unknown[] = []
+  on('ui.open', (_, e) => {
+    opened.push(e.id)
+    return { value: { isPlaced: true } }
+  })
+
+  await callTool($, { tool: 'Bash', command: 'python3 "/x/core/scripts/execute.py" mods-display F01-login Review --workflow feature' })
+
+  expect(opened).toEqual([])
 })

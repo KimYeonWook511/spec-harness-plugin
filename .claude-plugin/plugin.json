@@ -10,5 +10,18 @@
     "harness",
     "spec-driven"
   ],
-  "types": "./hooks/mods-display-state.d.ts"
+  "types": "./hooks/mods-display-state.d.ts",
+  "userConfig": {
+    "panel": {
+      "type": "string",
+      "title": "진행 패널",
+      "description": "auto는 작업을 처음 기록할 때 진행 패널을 저절로 열고, button은 진행 띠의 패널 버튼이나 /spec-harness-panel로만 열고, off는 패널을 쓰지 않는다.",
+      "default": "button",
+      "options": [
+        "auto",
+        "button",
+        "off"
+      ]
+    }
+  }
 }

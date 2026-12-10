@@ -12,7 +12,7 @@ python3 "<EXEC>" mods-display <임시 이름> <단계> --rename <work>
 ```
 
 - 단계에 들어갈 때 부른다. `--workflow`는 그 작업을 처음 기록할 때만 넣는다.
-- 회차(Review, Design Review, Analyze)나 phase(Execution)가 바뀌면 같은 단계를 `--note`와 함께 다시 부른다. 예: `--note "2회차 · 이어 보기"`, `--note "phase 2"`.
+- Execution은 phase가 바뀌면 `--note "phase 2"`처럼 다시 부른다. 검사 단계(Review, Design Review, Analyze)의 회차는 화면이 결과 파일의 `previous_rounds`에서 세므로 `--note`가 필요 없다.
 - `--rename`은 이름이 정해지기 전에 남긴 기록을 옮긴다. 옮길 이름에 이미 기록이 있으면 거절한다.
 - 사용자에게 묻지 않고 부른다. 실패해도 작업을 멈추지 않는다.
 
@@ -26,9 +26,9 @@ python3 "<EXEC>" mods-display <임시 이름> <단계> --rename <work>
 
 ```json
 {
-  "workflow": "feature", "skill": "feature",
-  "current": "Review", "note": "2회차 · 이어 보기",
-  "cwd": "/path/to/worktree", "spec_dir": "/path/to/worktree/features/F09-coupon",
+  "workflow": "harness", "skill": "run",
+  "current": "Execution", "note": "phase 2",
+  "cwd": "/path/to/worktree", "spec_dir": "/path/to/worktree/docs/spec-harness/specs/login-retry",
   "updated_at": "2026-12-10T14:03:11+09:00"
 }
 ```
@@ -65,26 +65,34 @@ python3 "<EXEC>" mods-display <임시 이름> <단계> --rename <work>
 **진행 띠** (입력창 위 한 줄)
 
 ```
-spec-harness:feature › F09-coupon › Review (6/7) — 2회차 · 이어 보기 · HIGH 1
+spec-harness:feature › F09-coupon › Review (6/7) — 2회차 · HIGH 1
 spec-harness:run › login-retry › Execution (8/10) — phase 2 · step 3/5
 ```
 
 - `(6/7)`은 지금 단계의 순서와 단계 수다.
-- `—` 뒤는 `note`, 남은 CRITICAL·HIGH 수 또는 step, "지금"이다. "지금"은 메인 에이전트의 도구 호출에서 채운다: 질문(`AskUserQuestion`), 문서 쓰기(`Write`·`Edit`의 경로), 에이전트(`Agent`·`SendMessage`), `execute.py` 명령. turn이 끝나면 지운다.
+- `—` 뒤는 검사 단계면 회차와 처리하지 않은 CRITICAL·HIGH 수, 그 밖의 단계는 `note`와 Execution의 step, 그리고 "지금"이다. "지금"은 메인 에이전트의 도구 호출에서 채운다: 질문(`AskUserQuestion`), 문서 쓰기(`Write`·`Edit`의 경로), 에이전트(`Agent`·`SendMessage`), `execute.py` 명령. turn이 끝나면 지운다.
 - 단계가 없는 skill(`adr-lint`, `update` 등)은 turn이 도는 동안 이름과 "지금"만 보인다.
 
-**진행 패널** (대화 옆, 띠의 버튼이나 명령으로 연다)
+**진행 패널** (대화 옆. 띠 끝의 `패널 열기` 버튼이나 `/spec-harness-panel`로 연다)
 
 ```
 spec-harness:feature  F09-coupon
- ✓ Interview   원하는 결과·핵심 흐름·만들지 않는 것을 묻는다
- ✓ Specify     작업 공간과 checklist를 만들고 spec.md를 쓴다
- ▶ Review      검사관 넷이 기능 spec을 검사한다
-     2회차 · 이어 보기   남은 발견  CRITICAL 0 · HIGH 1 · MEDIUM 2
- ○ Freeze      동결 조건을 확인하고 버전 태그를 만든다
- 지금: 약속 검사관에게 보내는 중
+✓ Interview  원하는 결과·핵심 흐름·만들지 않는 것을 묻는다
+✓ Specify    작업 공간과 checklist를 만들고 spec.md를 쓴다
+▶ Review     검사관 넷이 기능 spec을 검사한다
+  ├ 1회차 — CRITICAL 1 · HIGH 2 · MEDIUM 1
+  └ 2회차 (진행 중) — HIGH 1 · MEDIUM 2
+○ Freeze     동결 조건을 확인하고 버전 태그를 만든다
+지금: 약속 검사관에게 보내는 중
 ```
 
 - `✓`는 checklist에서 `completed`인 단계, `▶`는 지금 단계, `○`는 나머지다.
-- 패널만 끌 수 있게 플러그인 설정(`userConfig`)에 켜고 끄는 옵션을 둔다.
+- 지금 단계 아래에 가지로 붙는 것: 검사 단계는 회차마다 그 회차에 나온 발견 수 한 줄, 그 밖의 단계는 `note`와 Execution의 step. 끝난 검사 단계에는 `N회차에서 닫음` 한 줄이 남는다.
+- 언제 여는지는 플러그인 설정 `panel`(`/config`의 spec-harness 진행 패널)이 정한다.
+
+  | 값 | 동작 |
+  | --- | --- |
+  | `button` (기본) | 버튼이나 명령으로만 연다 |
+  | `auto` | 세션이 작업을 처음 기록할 때 저절로 연다. 한 세션에 한 번이라 닫으면 다시 열지 않는다. 터미널이 144칸보다 좁으면 넓힐 때까지 기다린다 |
+  | `off` | 버튼과 명령이 없고 진행 띠만 남는다 |
 - 메인이 무슨 생각을 하는지, 검사관이 문서의 어디를 읽는지는 보이지 않는다. 보이는 것은 단계, 도구 호출, 결과 파일의 숫자까지다.
