@@ -1,4 +1,7 @@
 {
+  "modules": [
+    "./mods-display.tsx"
+  ],
   "hooks": {
     "PreToolUse": [
       {

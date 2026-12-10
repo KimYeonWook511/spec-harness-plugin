@@ -78,7 +78,7 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 ## 진행 표시
 
-단계에 들어가고 마칠 때 `progress`로 진행을 남긴다. 부르는 법은 `<CORE_DIR>/references/progress.md`의 "부르는 법"에 있다. `<work>`는 구현 spec 폴더 이름(`F01-v1-<작업 제목 slug>`), `<workflow>`는 `implement`다. Import는 이름을 정하고 작업 공간을 만든 뒤 `start`한다.
+단계에 들어갈 때 `mods-display`로 지금 단계를 남긴다. 부르는 법은 `<CORE_DIR>/references/mods-display.md`의 "부르는 법"에 있다. `<work>`는 구현 spec 폴더 이름(`F01-v1-<작업 제목 slug>`), `<workflow>`는 `implement`다. Import는 이름을 정하고 작업 공간을 만든 뒤 기록한다.
 
 ## 흐름
 
