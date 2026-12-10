@@ -9,5 +9,6 @@
     "sdd",
     "harness",
     "spec-driven"
-  ]
+  ],
+  "types": "./hooks/mods-display-state.d.ts"
 }

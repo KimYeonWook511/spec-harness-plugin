@@ -1,0 +1,90 @@
+# 진행 표시
+
+skill이 지금 어느 단계에서 무엇을 하는지 화면에 보이게 한다. 메인 에이전트가 `mods-display`로 지금 단계를 남기고, mod(Claude Code의 화면 확장)가 진행 띠와 진행 패널에 그린다. 게이트가 아니다. 단계가 끝났는지는 `workflow-checklist.json`에만 있고, 지금처럼 검사 명령과 각 단계의 게이트가 바꾼다.
+
+---
+
+## 부르는 법
+
+```bash
+python3 "<EXEC>" mods-display <work> <단계> --workflow <workflow> [--note "<지금 하는 일>"]
+python3 "<EXEC>" mods-display <임시 이름> <단계> --rename <work>
+```
+
+- 단계에 들어갈 때 부른다. `--workflow`는 그 작업을 처음 기록할 때만 넣는다.
+- 회차(Review, Design Review, Analyze)나 phase(Execution)가 바뀌면 같은 단계를 `--note`와 함께 다시 부른다. 예: `--note "2회차 · 이어 보기"`, `--note "phase 2"`.
+- `--rename`은 이름이 정해지기 전에 남긴 기록을 옮긴다. 옮길 이름에 이미 기록이 있으면 거절한다.
+- 사용자에게 묻지 않고 부른다. 실패해도 작업을 멈추지 않는다.
+
+`<work>`와 `<workflow>`는 skill마다 다르다. 각 `SKILL.md`의 "진행 표시"에 있다.
+
+---
+
+## 기록
+
+작업마다 메인 체크아웃의 `.spec-harness/run/mods-display/<work>.json` 한 파일이다. worktree 안에서 불러도 이 폴더에 쓴다. `.spec-harness/run/`은 `.gitignore` 대상이라 커밋되지 않는다. 각 작업은 자기 파일만 쓰므로 여러 세션이 동시에 기록해도 부딪히지 않는다.
+
+```json
+{
+  "workflow": "feature", "skill": "feature",
+  "current": "Review", "note": "2회차 · 이어 보기",
+  "cwd": "/path/to/worktree", "spec_dir": "/path/to/worktree/features/F09-coupon",
+  "updated_at": "2026-12-10T14:03:11+09:00"
+}
+```
+
+| 키 | 뜻 |
+| --- | --- |
+| `skill` | 사용자가 부르는 skill 이름. 화면은 `spec-harness:<skill>`로 쓴다 |
+| `current` | 지금 단계 |
+| `note` | 지금 하는 일 한 줄. 다음 기록에서 넣지 않으면 지워진다 |
+| `cwd` | 마지막으로 부른 작업 공간의 루트 |
+| `spec_dir` | spec 폴더. 아직 없으면(run의 Interview) 키가 없다 |
+
+진행 중인 작업의 파일만 남는다. 기록할 때 spec 폴더가 사라졌거나 checklist의 모든 단계가 `completed`인 작업의 파일을 지운다. `--rename`은 파일 이름을 바꾼다.
+
+---
+
+## 화면
+
+이름은 `spec-harness:<skill>`로 쓴다. 세션마다 자기 작업만 보인다. 같은 저장소에서 F01·F02·F03을 세 세션으로 돌려도 각 창에는 그 세션의 작업이 보인다.
+
+- 이 세션의 메인 에이전트가 `mods-display`에 성공하면, 출력의 `work`가 이 세션의 작업이 된다.
+- 이 세션이 아직 기록하지 않았거나 그 작업이 끝났으면 아무것도 보이지 않는다.
+
+화면이 읽는 것:
+
+| 무엇 | 어디서 |
+| --- | --- |
+| 작업, 지금 단계, 지금 하는 일, 위치 | `mods-display/<work>.json` |
+| 단계가 끝났는지 | `<spec_dir>/workflow-checklist.json`. 없으면(Interview) 모두 끝나지 않은 것으로 본다 |
+| 단계 목록과 단계마다 하는 일 한 줄 | `<CORE_DIR>/stages.json`의 `stages[].summary` |
+| 남은 발견 수 | `<spec_dir>`의 검사 결과 파일(`review.json`·`review-design.json`·`analysis.json`)에서 처리(`disposition`)가 없는 발견 |
+| Execution의 step | `<spec_dir>/phases/index.json`과 `phases/<phase>/index.json` |
+
+**진행 띠** (입력창 위 한 줄)
+
+```
+spec-harness:feature › F09-coupon › Review (6/7) — 2회차 · 이어 보기 · HIGH 1
+spec-harness:run › login-retry › Execution (8/10) — phase 2 · step 3/5
+```
+
+- `(6/7)`은 지금 단계의 순서와 단계 수다.
+- `—` 뒤는 `note`, 남은 CRITICAL·HIGH 수 또는 step, "지금"이다. "지금"은 메인 에이전트의 도구 호출에서 채운다: 질문(`AskUserQuestion`), 문서 쓰기(`Write`·`Edit`의 경로), 에이전트(`Agent`·`SendMessage`), `execute.py` 명령. turn이 끝나면 지운다.
+- 단계가 없는 skill(`adr-lint`, `update` 등)은 turn이 도는 동안 이름과 "지금"만 보인다.
+
+**진행 패널** (대화 옆, 띠의 버튼이나 명령으로 연다)
+
+```
+spec-harness:feature  F09-coupon
+ ✓ Interview   원하는 결과·핵심 흐름·만들지 않는 것을 묻는다
+ ✓ Specify     작업 공간과 checklist를 만들고 spec.md를 쓴다
+ ▶ Review      검사관 넷이 기능 spec을 검사한다
+     2회차 · 이어 보기   남은 발견  CRITICAL 0 · HIGH 1 · MEDIUM 2
+ ○ Freeze      동결 조건을 확인하고 버전 태그를 만든다
+ 지금: 약속 검사관에게 보내는 중
+```
+
+- `✓`는 checklist에서 `completed`인 단계, `▶`는 지금 단계, `○`는 나머지다.
+- 패널만 끌 수 있게 플러그인 설정(`userConfig`)에 켜고 끄는 옵션을 둔다.
+- 메인이 무슨 생각을 하는지, 검사관이 문서의 어디를 읽는지는 보이지 않는다. 보이는 것은 단계, 도구 호출, 결과 파일의 숫자까지다.

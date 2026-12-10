@@ -67,7 +67,7 @@ developer→reviewer→committer→recorder 서브에이전트를 돌린 뒤 fin
 - 하네스 흐름은 spec 레벨 `workflow-checklist.json`(spec 폴더 바로 아래) 하나로 10개 Stage를 추적하며, 다음 Stage로 넘어가기 전 이전 Stage가 모두 `completed`여야 한다. 이 checklist는 Specify(2)에서 `execute.py init-checklist`로 생성한다.
 - `harness` 진행 상태를 사용자에게 보고할 때는 1~10번 하네스 흐름 상태 표를 함께 보여준다.
 - `Analyze`(7) 통과 후에는 반드시 멈추고 작성된 문서 경로를 사용자에게 보고한 뒤 검토 응답을 기다린다. 바로 `execute.py` 실행 요청으로 넘어가지 않는다.
-- `execute.py` 실행 전 반드시 사용자에게 진행 의사를 확인하고, 사용자가 진행을 승인한 뒤에만 실행한다(가벼운 확인 — 별도 Plan Mode·`ExitPlanMode` 절차는 거치지 않는다). 이 게이트는 스크립트가 막지 않으므로 메인 에이전트가 지킨다. 진행 기록(`execute.py progress`)은 묻지 않고 부른다.
+- `execute.py` 실행 전 반드시 사용자에게 진행 의사를 확인하고, 사용자가 진행을 승인한 뒤에만 실행한다(가벼운 확인 — 별도 Plan Mode·`ExitPlanMode` 절차는 거치지 않는다). 이 게이트는 스크립트가 막지 않으므로 메인 에이전트가 지킨다. 진행 표시(`execute.py mods-display`)는 묻지 않고 부른다.
 - Stage 8(Execution)에서 연 PR은 **Root Sync(10)가 끝나기 전에 머지하지 않는다.** 먼저 머지되면 루트 문서 갱신과 `_archive`로 옮긴 결과가 날아간다.
 - Stage 8(Execution)에서 PR을 연 뒤 메인 에이전트는 멈추고 사용자의 PR Review(9) 검토 완료 신호를 기다린다. PR Review 완료가 확인되기 전에는 Root Sync(10)를 시작하지 않는다(완료 기준 → `<CORE_DIR>/references/stages/pr-review.md`).
 - Stage 10(Root Sync)는 두 가지를 한다. (1) 루트 문서 갱신 — ADR=새 결정 추가와 옛 ADR의 대체 표시, 스냅샷(architecture/db-schema/api-spec)=overwrite로 동작이 다르다. (2) `_archive`로 옮기기 — 실행 이력을 `execution-history.json`으로 내보낸 뒤, Stage 8에서 커밋해 둔 spec 문서와 함께 `<SPEC_ROOT>/_archive/pr-<번호>-<spec명>/`로 옮겨 같은 PR에 커밋한다. 한 지시로 뭉치지 않는다(옮길 목록 → `<CORE_DIR>/references/stages/root-sync.md`).
@@ -99,7 +99,7 @@ Stage 1~6은 진행하며 작성하고, Stage 7(Analyze)은 `close-analyze`가 �
 
 ## 진행 표시
 
-Stage에 들어가고 마칠 때 `progress`로 진행을 남긴다. 부르는 법은 `<CORE_DIR>/references/progress.md`의 "부르는 법"에 있다. `<work>`는 spec 폴더 이름(`<spec-name>`), `<workflow>`는 `harness`다. Interview는 아직 이름이 없으므로 인터뷰 기록 파일 이름(`interview-<날짜시각>`)을 임시 이름으로 쓰고, Specify에 들어갈 때 `--rename <spec-name>`으로 옮긴다.
+Stage에 들어갈 때 `mods-display`로 지금 단계를 남긴다. 부르는 법은 `<CORE_DIR>/references/mods-display.md`의 "부르는 법"에 있다. `<work>`는 spec 폴더 이름(`<spec-name>`), `<workflow>`는 `harness`다. Interview는 아직 이름이 없으므로 인터뷰 기록 파일 이름(`interview-<날짜시각>`)을 임시 이름으로 쓰고, Specify에 들어갈 때 `--rename <spec-name>`으로 옮긴다.
 
 ---
 

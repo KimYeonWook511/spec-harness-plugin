@@ -115,7 +115,7 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 
 ## 진행 표시
 
-단계에 들어가고 마칠 때 `progress`로 진행을 남긴다. 부르는 법은 `<CORE_DIR>/references/progress.md`의 "부르는 법"에 있다. `<work>`는 `F<번호>-<slug>`, `<workflow>`는 `feature`다.
+단계에 들어갈 때 `mods-display`로 지금 단계를 남긴다. 부르는 법은 `<CORE_DIR>/references/mods-display.md`의 "부르는 법"에 있다. `<work>`는 `F<번호>-<slug>`, `<workflow>`는 `feature`다.
 
 ## 흐름 — 새 기능
 
