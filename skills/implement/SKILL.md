@@ -76,6 +76,10 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 | 실행 | PR Review(PR 리뷰) |  |
 | 실행 | Root Sync(루트 문서 반영) |  |
 
+## 진행 표시
+
+단계에 들어가고 마칠 때 `progress`로 진행을 남긴다. 부르는 법은 `<CORE_DIR>/references/progress.md`의 "부르는 법"에 있다. `<work>`는 구현 spec 폴더 이름(`F01-v1-<작업 제목 slug>`), `<workflow>`는 `implement`다. Import는 이름을 정하고 작업 공간을 만든 뒤 `start`한다.
+
 ## 흐름
 
 공용 단계 파일을 쓸 때 단계 번호는 이 표의 이름으로 바꿔 읽는다. "명세 묶음으로 되돌아간다"와 "Interview로 되돌아간다"는 이 skill에서 "docs 저장소의 기능 변경으로 보낸다"다. 화면의 정상 흐름만 바뀌면 Scope로 되돌아간다.

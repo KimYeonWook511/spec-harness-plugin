@@ -1,16 +1,17 @@
 {
   "harness": {
+    "skill": "run",
     "stages": [
-      { "title": "Interview", "group": "명세" },
-      { "title": "Specify", "group": "명세" },
-      { "title": "Clarify", "group": "명세" },
-      { "title": "Scenarios", "group": "명세" },
-      { "title": "Design", "group": "명세" },
-      { "title": "Steps", "group": "변환·검증" },
-      { "title": "Analyze", "group": "변환·검증" },
-      { "title": "Execution", "group": "실행" },
-      { "title": "PR Review", "group": "실행" },
-      { "title": "Root Sync", "group": "실행" }
+      { "title": "Interview", "group": "명세", "summary": "원하는 결과·핵심 흐름·만들지 않는 것을 찾는다" },
+      { "title": "Specify", "group": "명세", "summary": "작업 공간과 checklist를 만들고 spec.md 초안을 쓴다" },
+      { "title": "Clarify", "group": "명세", "summary": "모호한 곳을 하나씩 묻고 spec.md에 반영한다" },
+      { "title": "Scenarios", "group": "명세", "summary": "요구마다 확인할 시나리오를 붙이고 불변·유동을 정한다" },
+      { "title": "Design", "group": "명세", "summary": "설계 문서와 phase를 정하고 요구를 동결한다" },
+      { "title": "Steps", "group": "변환·검증", "summary": "phase를 step으로 나누고 실행 파일을 만든다" },
+      { "title": "Analyze", "group": "변환·검증", "summary": "검사관 여섯이 문서를 검사한다" },
+      { "title": "Execution", "group": "실행", "summary": "실행 워크플로로 step을 구현하고 PR을 연다" },
+      { "title": "PR Review", "group": "실행", "summary": "사용자가 PR을 검토한다" },
+      { "title": "Root Sync", "group": "실행", "summary": "루트 문서를 갱신하고 spec 문서를 _archive로 옮긴다" }
     ],
     "execution": "Execution",
     "set_stage": ["Execution", "PR Review", "Root Sync"],
@@ -22,14 +23,15 @@
     }
   },
   "feature": {
+    "skill": "feature",
     "stages": [
-      { "title": "Interview", "group": "명세" },
-      { "title": "Specify", "group": "명세" },
-      { "title": "Clarify", "group": "명세" },
-      { "title": "Scenarios", "group": "명세" },
-      { "title": "Contract", "group": "계약" },
-      { "title": "Review", "group": "계약" },
-      { "title": "Freeze", "group": "동결" }
+      { "title": "Interview", "group": "명세", "summary": "원하는 결과·핵심 흐름·만들지 않는 것을 묻는다" },
+      { "title": "Specify", "group": "명세", "summary": "작업 공간과 checklist를 만들고 spec.md를 쓴다" },
+      { "title": "Clarify", "group": "명세", "summary": "모호한 곳을 하나씩 묻고 spec.md에 반영한다" },
+      { "title": "Scenarios", "group": "명세", "summary": "관찰할 수 있는 결과로 시나리오를 쓰고 불변·유동을 정한다" },
+      { "title": "Contract", "group": "계약", "summary": "경로·필드·오류 코드를 contract.md와 openapi에 정한다" },
+      { "title": "Review", "group": "계약", "summary": "검사관 넷이 기능 spec을 검사한다" },
+      { "title": "Freeze", "group": "동결", "summary": "동결 조건을 확인하고 버전 태그를 만든다" }
     ],
     "set_stage": [],
     "reviews": {
@@ -42,18 +44,19 @@
     "compare_ignore": { "spec.md": "^- 의존:" }
   },
   "implement": {
+    "skill": "implement",
     "stages": [
-      { "title": "Import", "group": "가져오기" },
-      { "title": "Scope", "group": "명세" },
-      { "title": "Clarify", "group": "명세" },
-      { "title": "Verification", "group": "명세" },
-      { "title": "Design", "group": "설계" },
-      { "title": "Design Review", "group": "설계" },
-      { "title": "Steps", "group": "변환·검증" },
-      { "title": "Analyze", "group": "변환·검증" },
-      { "title": "Execution", "group": "실행" },
-      { "title": "PR Review", "group": "실행" },
-      { "title": "Root Sync", "group": "실행" }
+      { "title": "Import", "group": "가져오기", "summary": "동결된 기능 spec 버전을 가져온다" },
+      { "title": "Scope", "group": "명세", "summary": "이번 PR이 맡을 요구를 정해 spec.md를 쓴다" },
+      { "title": "Clarify", "group": "명세", "summary": "플랫폼 안의 모호한 곳을 묻고 반영한다" },
+      { "title": "Verification", "group": "명세", "summary": "가져온 시나리오를 이 플랫폼의 검증에 매핑한다" },
+      { "title": "Design", "group": "설계", "summary": "설계 문서와 phase를 정한다" },
+      { "title": "Design Review", "group": "설계", "summary": "검사관 여섯이 설계 문서를 검사한다" },
+      { "title": "Steps", "group": "변환·검증", "summary": "phase를 step으로 나누고 실행 파일을 만든다" },
+      { "title": "Analyze", "group": "변환·검증", "summary": "검사관 여섯이 문서를 검사한다" },
+      { "title": "Execution", "group": "실행", "summary": "실행 워크플로로 step을 구현하고 PR을 연다" },
+      { "title": "PR Review", "group": "실행", "summary": "사용자가 PR을 검토한다" },
+      { "title": "Root Sync", "group": "실행", "summary": "루트 문서를 갱신하고 spec 문서를 _archive로 옮긴다" }
     ],
     "execution": "Execution",
     "set_stage": ["Execution", "PR Review", "Root Sync"],

@@ -14,6 +14,7 @@ JavaScript workflow(spec-harness:execute)로 옮겨갔고, execute.py는 **workf
   record-step     phase index.json에 step.status/summary/completed_at과 시도 이력(runs) 기록 (recorder agent 전용)
   reset-step      blocked/error step을 pending으로 되돌림 (사람이 원인을 고친 뒤 재개용)
   init-checklist  stages.json의 단계 정의로 spec 레벨 checklist 생성 (Specify에서 한 번)
+  progress        작업의 단계 진행을 화면 표시용으로 .spec-harness/run/progress.json에 기록 (게이트 아님)
   set-stage       spec 레벨 checklist의 Stage 8/9/10 상태 갱신 (메인의 Execution 자동 흐름 + PR Review/Root Sync — preflight·finalize는 안 건드림)
   finalize        phase 닫기: 이 phase의 completed_at·spec index 동기화(워킹트리) + 선택적 push (finalizer agent 전용)
   export-history  phase index·ac-output의 실행 이력을 execution-history.json으로 모음 (Root Sync에서 _archive로 옮기기 전)
@@ -95,6 +96,7 @@ def load_stage_set(name) -> dict | None:
     reviews: 검사 단계별 결과 파일·판정 대상 문서(`/`로 시작하면 저장소 루트 기준)·앞 검사 이후 바뀌면 안 되는 문서
     frozen_docs: 동결 대상 문서. 바뀌면 major 버전이어야 한다
     compare_ignore: 문서별로 검사 지문과 버전 판정에서 빼는 줄(정규식)
+    skill: 이 workflow를 부르는 skill 이름 / stages[].summary: 그 단계에서 하는 일 한 줄(화면 표시용)
     """
     if not isinstance(name, str):
         return None
@@ -625,6 +627,76 @@ def cmd_set_stage(args) -> int:
         emit(not_found)
         return 1
     emit({"ok": True, "stage": args.stage, "status": args.status})
+    return 0
+
+
+PROGRESS_RELPATH = Path(instance_config.RUNTIME_RELPATH) / "progress.json"
+SPEC_ROOT_KEYS = {"harness": "run_root", "feature": "feature_root", "implement": "implement_root"}
+
+
+def cmd_progress(args) -> int:
+    """작업별 단계 진행을 메인 체크아웃의 progress.json에 남긴다. 화면 표시용이고 게이트가 아니다."""
+    here = git_toplevel(Path.cwd()) or Path.cwd()
+    path = (main_checkout(here) or here) / PROGRESS_RELPATH
+    data = read_json(path) if path.exists() else {}
+    works = data.setdefault("works", {})
+    name = args.work
+    if args.rename:
+        if args.action != "start":
+            emit({"ok": False, "error": "--rename은 start와 함께 쓴다."})
+            return 1
+        if args.rename in works:
+            emit({"ok": False, "error": f"'{args.rename}'에 이미 기록이 있어 옮기지 않는다."})
+            return 1
+        if name not in works:
+            emit({"ok": False, "error": f"옮길 기록 '{name}'이 없다.",
+                  "hint": "--rename 없이 새 이름으로 start한다."})
+            return 1
+        works[args.rename] = works.pop(name)
+        name = args.rename
+    work = works.get(name, {})
+    workflow = args.workflow or work.get("workflow")
+    if workflow is None:
+        emit({"ok": False, "error": f"처음 기록하는 작업 '{name}'이라 --workflow가 필요하다."})
+        return 1
+    if work and work["workflow"] != workflow:
+        emit({"ok": False, "error": f"'{name}'은 '{work['workflow']}' workflow로 기록돼 있다."})
+        return 1
+    stage_set = load_stage_set(workflow)
+    if stage_set is None:
+        emit({"ok": False, "error": f"workflow '{workflow}'는 정의되지 않았다(stages.json)."})
+        return 1
+    titles = [s["title"] for s in stage_set["stages"]]
+    if args.stage not in titles:
+        emit({"ok": False, "error": f"'{workflow}' workflow에 '{args.stage}' 단계가 없다.", "stages": titles})
+        return 1
+
+    recorded = {s["title"]: s for s in work.get("stages", [])}
+    stages = [recorded.get(t, {"title": t, "status": "pending"}) for t in titles]
+    i = titles.index(args.stage)
+    item, ts = stages[i], stamp()
+    if args.action == "start":
+        if item["status"] != "in_progress":
+            item["started_at"] = ts
+        item["status"] = "in_progress"
+        item.pop("done_at", None)
+        # 앞 단계로 되돌아가면 그 뒤 단계는 다시 해야 한다.
+        stages[i + 1:] = [{"title": t, "status": "pending"} for t in titles[i + 1:]]
+    else:
+        item.setdefault("started_at", ts)
+        item["status"] = "completed"
+        item["done_at"] = ts
+    note = args.note if args.action == "start" else None
+    spec_dir = here / instance_config.load_config(here)[SPEC_ROOT_KEYS[workflow]] / name
+    works[name] = {"workflow": workflow, "skill": stage_set.get("skill", workflow), "current": args.stage,
+                   **({"note": note} if note else {}), "cwd": str(here),
+                   **({"spec_dir": str(spec_dir)} if spec_dir.is_dir() else {}), "updated_at": ts, "stages": stages}
+    data["active"] = name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    write_json(tmp, {"active": data["active"], "works": works})
+    tmp.replace(path)  # 화면이 쓰다 만 파일을 읽지 않게 한 번에 바꾼다.
+    emit({"ok": True, "work": name, "stage": args.stage, "status": item["status"], "path": str(path)})
     return 0
 
 
@@ -1711,6 +1783,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_stage.add_argument("stage", help="Stage 제목 (예: Execution, PR Review, Root Sync)")
     p_stage.add_argument("status", choices=["pending", "in_progress", "completed"])
     p_stage.set_defaults(func=cmd_set_stage)
+
+    p_prog = sub.add_parser("progress", help="작업의 단계 진행을 화면 표시용으로 기록(게이트 아님)")
+    p_prog.add_argument("work", help="작업 이름 (feature는 F<번호>-<slug>, implement·run은 작업 공간 이름)")
+    p_prog.add_argument("stage", help="stages.json의 단계 제목")
+    p_prog.add_argument("action", choices=["start", "done"])
+    p_prog.add_argument("--workflow", help="stages.json의 workflow 이름. 처음 기록하는 작업에만 필요하다")
+    p_prog.add_argument("--note", help="지금 하는 일 한 줄 (start만)")
+    p_prog.add_argument("--rename", metavar="WORK", help="임시 이름의 기록을 이 이름으로 옮긴 뒤 start한다")
+    p_prog.set_defaults(func=cmd_progress)
 
     p_fin = sub.add_parser("finalize", help="phase 닫기(이 phase 상태 동기화·push)")
     p_fin.add_argument("phase_dir")

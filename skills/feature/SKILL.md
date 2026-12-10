@@ -113,6 +113,10 @@ ID는 `F01-FR-001`, `F01-SC-001`, `F01-SCN-001`처럼 기능 번호를 붙인다
 | 계약 | Review(검사) |  |
 | 동결 | Freeze |  |
 
+## 진행 표시
+
+단계에 들어가고 마칠 때 `progress`로 진행을 남긴다. 부르는 법은 `<CORE_DIR>/references/progress.md`의 "부르는 법"에 있다. `<work>`는 `F<번호>-<slug>`, `<workflow>`는 `feature`다.
+
 ## 흐름 — 새 기능
 
 공용 단계 파일을 쓸 때 단계 번호와 이름은 이렇게 바꿔 읽는다: Design(설계)·Analyze(문서 검사)가 맡던 계약 확정은 Contract로, 검사는 Review로, 동결은 Freeze로. 구현 설계(DTO·테이블·화면)는 이 skill에서 다루지 않는다.
