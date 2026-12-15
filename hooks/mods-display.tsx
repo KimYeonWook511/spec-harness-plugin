@@ -56,11 +56,9 @@ function isFinished(set: StageSet, completed: Set<string>): boolean {
   return set.stages.every(s => completed.has(s.title))
 }
 
-// 이 세션이 아직 기록하지 않았으면, 세션 폴더나 그 아래 worktree에서 기록한 진행 중인 작업이 하나뿐일 때 그것을 보인다.
+// 이 세션이 아직 기록하지 않았으면, 세션 폴더에서 기록한 진행 중인 작업이 하나뿐일 때 그것을 보인다.
 export function pickWork(works: { name: string; cwd: string }[], cwd: string): string | null {
-  const exact = works.filter(w => w.cwd === cwd)
-  const under = works.filter(w => w.cwd.startsWith(`${cwd}/`))
-  const found = exact.length ? exact : under
+  const found = works.filter(w => w.cwd === cwd)
   return found.length === 1 ? found[0]!.name : null
 }
 
@@ -403,7 +401,7 @@ export const register: Register = (on, options) => {
     }
     const width = Math.max(...current.stages.map(s => s.title.length)) + 2
     return (
-      <Box flexDirection="column" paddingLeft={1} paddingRight={1}>
+      <Box flexDirection="column" gap={1} paddingLeft={1} paddingRight={1}>
         <Text>
           <Text bold>spec-harness:{current.skill}</Text>  {current.work}
         </Text>
