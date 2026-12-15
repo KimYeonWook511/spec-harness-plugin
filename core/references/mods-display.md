@@ -1,6 +1,6 @@
 # 진행 표시
 
-skill이 지금 어느 단계에서 무엇을 하는지 화면에 보이게 한다. 메인 에이전트가 `mods-display`로 지금 단계를 남기고, mod(Claude Code의 화면 확장)가 진행 띠와 진행 패널에 그린다. 게이트가 아니다. 단계가 끝났는지는 `workflow-checklist.json`에만 있고, 지금처럼 검사 명령과 각 단계의 게이트가 바꾼다.
+skill이 지금 어느 단계에서 무엇을 하는지 화면에 보이게 한다. 메인 에이전트가 `mods-display`로 지금 단계를 남기고, mod(Claude Code의 화면 확장)가 진행 띠와 진행 패널에 그린다. 단계가 끝났는지는 `workflow-checklist.json`에 있다.
 
 ---
 
@@ -11,7 +11,7 @@ python3 "<EXEC>" mods-display <work> <단계> --workflow <workflow> [--note "<�
 python3 "<EXEC>" mods-display <임시 이름> <단계> --rename <work>
 ```
 
-- 단계에 들어갈 때 부른다. `--workflow`는 그 작업을 처음 기록할 때만 넣는다.
+- 단계에 들어갈 때 부른다. 그 앞의 작성 단계 중 끝나지 않은 것을 `completed`로 두고 출력의 `completed`에 적는다. 검사 단계·`set-stage` 단계는 건드리지 않는다. `--workflow`는 그 작업을 처음 기록할 때만 넣는다.
 - Execution은 phase가 바뀌면 `--note "phase 2"`처럼 다시 부른다. 검사 단계(Review, Design Review, Analyze)의 회차는 화면이 결과 파일의 `previous_rounds`에서 세므로 `--note`가 필요 없다.
 - `--rename`은 이름이 정해지기 전에 남긴 기록을 옮긴다. 옮길 이름에 이미 기록이 있으면 거절한다.
 - 사용자에게 묻지 않고 부른다. 실패해도 작업을 멈추지 않는다.

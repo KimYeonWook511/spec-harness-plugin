@@ -93,7 +93,7 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
    - `newer_versions`: 더 새 버전이 있다고 알리고 가져올 버전을 다시 확인한다.
    - `dependency_updates`: 의존 기능에 새 major가 나와 docs 저장소가 이 기능을 아직 맞춰 보지 않았다고 알린다. 사용자가 docs 저장소에 재확인을 요청하고 기다릴지, 이 버전으로 진행할지 고른다. 진행하면 `python3 "<EXEC>" apply-later <S> --version <latest>`로 기록한다.
    - `since_base`: 이 저장소가 이미 구현한 버전(`_archive`에서 가장 높은 버전)이 있으니 작업 종류는 새 버전 반영이다. `added`·`removed`·`changed`가 Scope의 범위가 된다. 기능을 구현 spec 여러 개로 나눠 일부만 구현했다면 사용자에게 확인하고 `--base <버전>`으로 다시 가져온다.
-4. docs 저장소의 `CHANGELOG.md`에서 이 버전 항목을 읽어, 무엇이 바뀌었는지 사용자에게 알린다. `since_base`가 있으면 `changelog_versions`의 항목을 모두 읽는다. 끝나면 Import를 `completed`로 둔다.
+4. docs 저장소의 `CHANGELOG.md`에서 이 버전 항목을 읽어, 무엇이 바뀌었는지 사용자에게 알린다. `since_base`가 있으면 `changelog_versions`의 항목을 모두 읽는다.
 
 ### 2. Scope
 

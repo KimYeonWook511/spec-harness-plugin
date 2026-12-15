@@ -153,7 +153,7 @@ Specify(2)에서 `init-checklist`가 만든다. 단계 목록은 `<CORE_DIR>/sta
 필드 규칙:
 - `workflow`: `stages.json`의 workflow 이름. run은 `harness`
 - `items`: `stages.json`의 단계 순서·제목과 일치해야 한다(order/title). `group`은 표시용이며 검증 대상이 아니다.
-- Stage 1~6은 진행하며 작성·갱신한다. Stage 7 Analyze(문서 검사)는 `close-analyze`만 `completed`로 만든다.
+- Stage 1~6은 다음 Stage를 `mods-display`로 기록할 때 `completed`가 된다. Stage 7 Analyze(문서 검사)는 `close-analyze`만 `completed`로 만든다.
 - `Execution`(8)은 메인이 흐름 양 끝에서 `set-stage`로 찍는다(→ `stages/execution.md`). `Root Sync`(9)·`PR Review`(10)·`Archive`(11)도 그 단계를 마친 시점에 `set-stage`로 찍는다. `set-stage`는 앞 단계가 끝나지 않았으면 거절한다. preflight·finalize는 phase 단위라 이 Stage들을 건드리지 않는다.
 - Archive(11)가 마지막이며, 이후 merge는 저장소 규칙대로 한다.
 - 이 파일은 로컬 추적용이다(진행 상태라 `.gitignore` 대상 — 6장 참고).
