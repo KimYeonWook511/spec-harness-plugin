@@ -5,7 +5,7 @@ description: 끝난 내부 spec·구현 spec들의 실행 기록을 돌아보고
 
 # 회고
 
-끝난 내부 spec·구현 spec의 실행 기록에서 **반복되는 실패**를 찾아, 다음 spec이 같은 이유로 되돌아가지 않게 규칙을 고친다. 하네스 흐름(10단계)의 단계가 아니며 게이트도 없다. 변경은 사용자 확인 뒤에만 반영하고, 이 확인은 메인 에이전트가 지킨다.
+끝난 내부 spec·구현 spec의 실행 기록에서 **반복되는 실패**를 찾아, 다음 spec이 같은 이유로 되돌아가지 않게 규칙을 고친다. 하네스 흐름의 단계가 아니며 게이트도 없다. 변경은 사용자 확인 뒤에만 반영하고, 이 확인은 메인 에이전트가 지킨다.
 
 ## 자리표시자
 
@@ -38,7 +38,7 @@ description: 끝난 내부 spec·구현 spec들의 실행 기록을 돌아보고
 python3 "<SKILL_DIR>/scripts/collect.py" --archive-root <SPEC_ROOT> --archive-root <IMPLEMENT_ROOT> --last 5
 ```
 
-Root Sync(루트 문서 반영) 전인 spec을 넣으려면 먼저 이력을 만든 뒤 폴더를 직접 넘긴다.
+Archive(spec 문서 보관) 전인 spec을 넣으려면 먼저 이력을 만든 뒤 폴더를 직접 넘긴다.
 
 ```bash
 python3 "<EXEC>" export-history <작업 폴더>

@@ -7,13 +7,13 @@ description: 기능 spec 없이 이 저장소 안에서 정하고 구현하는 �
 
 이 harness는 **명세를 먼저 확정하고, 그 명세가 구현을 끌고 가게** 한다(이른바 명세 주도 개발, SDD). 바로 코드를 짜지 않는다 — 먼저 spec을 세우고(Specify), 모호한 곳은 추측으로 메우지 않고 마커로 드러내 사용자와 해소하며(Clarify), 위험영역(틀리면 데이터·돈·접근권한이 깨지는 영역 — 결제·인증·데이터 모델·상태 전이 등)은 절대 가정하지 않는다. 그렇게 *확정된* 명세와 설계만 자동 실행으로 넘긴다.
 
-전체 흐름은 10개 Stage이고, 성격이 다른 **세 묶음**으로 나뉜다.
+전체 흐름은 11개 Stage이고, 성격이 다른 **세 묶음**으로 나뉜다.
 
 | 묶음 | Stage | 성격 |
 | --- | --- | --- |
 | **명세** | 1 Interview(인터뷰) · 2 Specify(명세 작성) · 3 Clarify(모호함 해소) · 4 Scenarios(시나리오 확정) · 5 Design(설계) | **사람이 주도**해 무엇을 어떻게 만들지 확정한다. 끝에서 요구와 시나리오가 **동결**된다. |
 | **변환·검증** | 6 Steps(step 분해) · 7 Analyze(문서 검사) | 확정된 명세를 기계가 실행할 단위로 옮기고, 옮긴 것이 명세와 맞는지 대조한다. **다시 만들어도 되는** 산출물이다. |
-| **실행** | 8 Execution(실행) · 9 PR Review(PR 검토) · 10 Root Sync(루트 문서 반영) | **기계가 구현**하고 사람이 리뷰하며 루트에 반영한다. |
+| **실행** | 8 Execution(실행) · 9 Root Sync(루트 문서 반영) · 10 PR Review(PR 검토) · 11 Archive(spec 문서 보관) | **기계가 구현**하고 루트에 반영한 뒤 사람이 리뷰한다. |
 
 명세 묶음은 며칠에 걸쳐 오갈 수 있고 실행 묶음은 한 번에 끝까지 돌린다. 그래서 **한 세션에 다 끝내지 않아도 되며**, checklist를 근거로 중간 단계부터 재개한다(`conventions.md`의 "재진입").
 
@@ -52,7 +52,7 @@ developer→reviewer→committer→recorder 서브에이전트를 돌린 뒤 fin
 - **phase**: spec 안에서 "그 단위로 한 번 통합·검증할 가치가 있는 덩어리". 기본은 spec당 1개(`1-main`), 강한 선후 의존·중간 검증 가치가 있을 때만 여러 개.
 - **step**: phase 안의 구현 작업 단위. **커밋 1개**에 대응하며 자기완결적 AC를 가진다. Stage 8(Execution)에서 실행 워크플로가 실행한다.
 
-또 **Stage**(하네스 흐름의 진행 단계 1~10)와 위 작업 단위는 다른 축이다. 즉 Stage 8(Execution) "안에서" 실행 워크플로(`/spec-harness:execute`)가 한 spec의 phase·step들을 순차 실행하는 포함 관계다.
+또 **Stage**(하네스 흐름의 진행 단계 1~11)와 위 작업 단위는 다른 축이다. 즉 Stage 8(Execution) "안에서" 실행 워크플로(`/spec-harness:execute`)가 한 spec의 phase·step들을 순차 실행하는 포함 관계다.
 
 ---
 
@@ -64,13 +64,13 @@ developer→reviewer→committer→recorder 서브에이전트를 돌린 뒤 fin
 - 이 skill을 사용하는 작업에서는 `phases`가 준비된 이후의 기본 구현 경로를 수동 파일 수정이 아니라 `execute.py` 실행으로 본다.
 - 사용자가 명시적으로 `execute.py`를 쓰지 말라고 하지 않은 이상, agent가 직접 구현을 시작하면 안 된다.
 - `Implement the plan`은 자동으로 직접 구현을 뜻하지 않는다. `phases` 준비 여부와 실행 승인 여부를 먼저 확인해야 한다.
-- 하네스 흐름은 spec 레벨 `workflow-checklist.json`(spec 폴더 바로 아래) 하나로 10개 Stage를 추적하며, 다음 Stage로 넘어가기 전 이전 Stage가 모두 `completed`여야 한다. 이 checklist는 Specify(2)에서 `execute.py init-checklist`로 생성한다.
-- `harness` 진행 상태를 사용자에게 보고할 때는 1~10번 하네스 흐름 상태 표를 함께 보여준다.
+- 하네스 흐름은 spec 레벨 `workflow-checklist.json`(spec 폴더 바로 아래) 하나로 11개 Stage를 추적하며, 다음 Stage로 넘어가기 전 이전 Stage가 모두 `completed`여야 한다. 이 checklist는 Specify(2)에서 `execute.py init-checklist`로 생성한다.
+- `harness` 진행 상태를 사용자에게 보고할 때는 1~11번 하네스 흐름 상태 표를 함께 보여준다.
 - `Analyze`(7) 통과 후에는 반드시 멈추고 작성된 문서 경로를 사용자에게 보고한 뒤 검토 응답을 기다린다. 바로 `execute.py` 실행 요청으로 넘어가지 않는다.
 - `execute.py` 실행 전 반드시 사용자에게 진행 의사를 확인하고, 사용자가 진행을 승인한 뒤에만 실행한다(가벼운 확인 — 별도 Plan Mode·`ExitPlanMode` 절차는 거치지 않는다). 이 게이트는 스크립트가 막지 않으므로 메인 에이전트가 지킨다. 진행 표시(`execute.py mods-display`)는 묻지 않고 부른다.
-- Stage 8(Execution)에서 연 PR은 **Root Sync(10)가 끝나기 전에 머지하지 않는다.** 먼저 머지되면 루트 문서 갱신과 `_archive`로 옮긴 결과가 날아간다.
-- Stage 8(Execution)에서 PR을 연 뒤 메인 에이전트는 멈추고 사용자의 PR Review(9) 검토 완료 신호를 기다린다. PR Review 완료가 확인되기 전에는 Root Sync(10)를 시작하지 않는다(완료 기준 → `<CORE_DIR>/references/stages/pr-review.md`).
-- Stage 10(Root Sync)는 두 가지를 한다. (1) 루트 문서 갱신 — ADR=새 결정 추가와 옛 ADR의 대체 표시, 스냅샷(architecture/db-schema/api-spec)=overwrite로 동작이 다르다. (2) `_archive`로 옮기기 — 실행 이력을 `execution-history.json`으로 내보낸 뒤, Stage 8에서 커밋해 둔 spec 문서와 함께 `<SPEC_ROOT>/_archive/pr-<번호>-<spec명>/`로 옮겨 같은 PR에 커밋한다. 한 지시로 뭉치지 않는다(옮길 목록 → `<CORE_DIR>/references/stages/root-sync.md`).
+- Root Sync(9)는 루트 문서를 갱신해 커밋한 뒤 PR을 연다. ADR=새 결정 추가와 옛 ADR의 대체 표시, 스냅샷(architecture/db-schema/api-spec)=overwrite로 동작이 다르다.
+- PR을 연 뒤 메인 에이전트는 멈추고 사용자의 PR Review(10) 검토 완료 신호를 기다린다. PR Review 완료가 확인되기 전에는 Archive(11)를 시작하지 않는다(완료 기준 → `<CORE_DIR>/references/stages/pr-review.md`).
+- PR은 **Archive(11)가 끝나기 전에 머지하지 않는다.** 먼저 머지되면 `_archive`로 옮긴 결과가 날아간다.
 
 ---
 
@@ -88,12 +88,13 @@ developer→reviewer→committer→recorder 서브에이전트를 돌린 뒤 fin
 | 변환·검증 | 6 | Steps |  |
 | 변환·검증 | 7 | Analyze |  |
 | 실행 | 8 | Execution |  |
-| 실행 | 9 | PR Review |  |
-| 실행 | 10 | Root Sync |  |
+| 실행 | 9 | Root Sync |  |
+| 실행 | 10 | PR Review |  |
+| 실행 | 11 | Archive |  |
 
 상태 표는 `workflow-checklist.json`이 있으면 그 값을 기준으로 표시한다. checklist 생성 전에는 현재 대화에서 실제 완료한 Stage만 `✅`로 표시한다.
 
-Stage 1~6은 진행하며 작성하고, Stage 7(Analyze)은 `close-analyze`가 검사한 뒤 닫는다. Stage 8(Execution)은 메인이 흐름 양 끝에서 `set-stage`로 찍는다(→ `<CORE_DIR>/references/stages/execution.md`). Stage 9·10은 리뷰 결과·`_archive`로 옮기기 완료 등 사람 판단이 필요한 시점에 `set-stage`로 갱신한다.
+Stage 1~6은 진행하며 작성하고, Stage 7(Analyze)은 `close-analyze`가 검사한 뒤 닫는다. Stage 8(Execution)은 메인이 흐름 양 끝에서 `set-stage`로 찍는다(→ `<CORE_DIR>/references/stages/execution.md`). Stage 9~11도 그 단계를 마친 시점에 `set-stage`로 찍는다. 앞 단계가 끝나지 않았으면 거절된다.
 
 ---
 
@@ -194,20 +195,27 @@ phase를 step으로 나누고 실행 파일을 만든다.
 
 ### 8. Execution
 
-명세를 커밋하고 실행 워크플로로 phase를 끝까지 돌린 뒤 PR을 연다.
+명세를 커밋하고 실행 워크플로로 phase를 끝까지 돌려 push한다.
 
-- 산출: step별 커밋, PR
+- 산출: step별 커밋
 - 절차: `<CORE_DIR>/references/stages/execution.md`
 
-### 9. PR Review
+### 9. Root Sync
 
-사용자가 PR을 검토한다. 완료 신호를 받기 전에는 Root Sync를 시작하지 않는다.
+루트 문서와 ADR을 갱신해 커밋한 뒤 PR을 연다.
+
+- 산출: 갱신된 루트 문서, PR
+- 절차: `<CORE_DIR>/references/stages/root-sync.md`
+
+### 10. PR Review
+
+사용자가 PR을 검토한다. 완료 신호를 받기 전에는 Archive를 시작하지 않는다.
 
 - 절차: `<CORE_DIR>/references/stages/pr-review.md`
 
-### 10. Root Sync
+### 11. Archive
 
-루트 문서를 갱신하고, 실행 이력을 내보낸 뒤 spec 문서를 `_archive`로 옮긴다.
+실행 기록을 한 파일로 모으고 내부 spec 문서를 `_archive`로 옮긴다.
 
-- 산출: 갱신된 루트 문서, `<SPEC_ROOT>/_archive/pr-<번호>-<spec명>/`
-- 절차: `<CORE_DIR>/references/stages/root-sync.md`
+- 산출: `<SPEC_ROOT>/_archive/pr-<번호>-<spec명>/`
+- 절차: `<CORE_DIR>/references/stages/archive.md`

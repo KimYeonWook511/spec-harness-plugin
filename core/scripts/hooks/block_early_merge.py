@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-"""PreToolUse — agent가 내는 PR 머지 명령을 Root Sync(10) 기준으로 판정한다.
+"""PreToolUse — agent가 내는 PR 머지 명령을 마지막 단계 Archive 기준으로 판정한다.
 
-루트 문서 갱신과 `_archive` 승격이 커밋되기 전에 머지되면
-명세 기록이 통째로 사라진다. 그래서 checklist의 Root Sync 상태와 `_archive` 승격본의 실제 커밋
-여부를 함께 본다.
+`_archive` 승격이 커밋되기 전에 머지되면 명세 기록이 통째로 사라진다. 그래서 checklist의
+Archive 상태와 `_archive` 승격본의 실제 커밋 여부를 함께 본다.
 
 무엇을 할지는 저장소가 `.spec-harness/config.json`의 `merge.agent`로 정한다. 이 설정의 소비자는
 이 hook뿐이다.
 
-  ask(기본)   Root Sync가 안 끝났으면 사용자에게 확인을 띄운다. 막지는 않는다.
-  root_sync   Root Sync가 안 끝났으면 거절한다.
+  ask(기본)   Archive가 안 끝났으면 사용자에게 확인을 띄운다. 막지는 않는다.
+  archive     Archive가 안 끝났으면 거절한다.
   deny        agent의 머지 명령을 무조건 거절한다.
 
-`ask`·`root_sync`는 검사할 spec이 없으면 그냥 통과한다 — 하네스를 쓰지 않는 저장소에는 읽을
+`ask`·`archive`는 검사할 spec이 없으면 그냥 통과한다 — 하네스를 쓰지 않는 저장소에는 읽을
 checklist가 없으므로 이 hook이 관여할 일이 없다.
 """
 
@@ -28,10 +27,10 @@ CONFIG_RELPATH = ".spec-harness/config.json"
 # run과 implement가 작업 폴더를 만드는 곳. 키와 기본값은 instance_config.DEFAULTS와 같다.
 WORK_ROOTS = {"run_root": "docs/spec-harness/specs", "implement_root": "docs/spec-harness/implementations"}
 EXECUTION_TITLE = "Execution"
-ROOT_SYNC_TITLE = "Root Sync"
+ARCHIVE_TITLE = "Archive"
 
 DEFAULT_POLICY = "ask"
-POLICIES = {"ask", "root_sync", "deny"}
+POLICIES = {"ask", "archive", "deny"}
 
 
 def targets_merge(command: str) -> bool:
@@ -95,9 +94,9 @@ def archived_in_head(root: Path, specs_dir: Path, spec_name: str) -> bool:
 
 
 def pending_specs(root: Path, specs_dir: Path) -> list[str]:
-    """Root Sync가 남은 spec 목록.
+    """Archive가 남은 spec 목록.
 
-    checklist의 Root Sync 상태는 메인 에이전트가 찍는 값이라, 승격을 건너뛴 채 `completed`로
+    checklist의 Archive 상태는 메인 에이전트가 찍는 값이라, 승격을 건너뛴 채 `completed`로
     찍힐 수 있다. 그래서 상태가 찍힌 spec은 승격본이 실제로 커밋됐는지 git으로 한 번 더 본다.
     """
     pending = []
@@ -110,7 +109,7 @@ def pending_specs(root: Path, specs_dir: Path) -> list[str]:
         if status.get(EXECUTION_TITLE) not in {"in_progress", "completed"}:
             continue
         name = checklist.parent.name
-        if status.get(ROOT_SYNC_TITLE) != "completed":
+        if status.get(ARCHIVE_TITLE) != "completed":
             pending.append(name)
         elif not archived_in_head(root, specs_dir, name):
             pending.append(f"{name}(`_archive` 승격본이 커밋되지 않았다)")
@@ -161,10 +160,10 @@ def main() -> int:
     if not pending:
         return 0
 
-    found = "Root Sync(10)가 끝나지 않은 spec이 있다: " + ", ".join(pending) + "."
-    if policy == "root_sync":
-        return emit("deny", found + " 루트 문서 동기화와 `_archive` 승격을 커밋한 뒤 다시 시도하라.")
-    return emit("ask", found + " 지금 머지하면 루트 문서 갱신과 `_archive` 승격이 사라진다. 그래도 진행할까?")
+    found = "Archive가 끝나지 않은 spec이 있다: " + ", ".join(pending) + "."
+    if policy == "archive":
+        return emit("deny", found + " `_archive` 승격을 커밋한 뒤 다시 시도하라.")
+    return emit("ask", found + " 지금 머지하면 `_archive` 승격이 사라진다. 그래도 진행할까?")
 
 
 if __name__ == "__main__":

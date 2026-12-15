@@ -15,9 +15,9 @@ JavaScript workflow(spec-harness:execute)로 옮겨갔고, execute.py는 **workf
   reset-step      blocked/error step을 pending으로 되돌림 (사람이 원인을 고친 뒤 재개용)
   init-checklist  stages.json의 단계 정의로 spec 레벨 checklist 생성 (Specify에서 한 번)
   mods-display    작업이 지금 어느 단계에서 무엇을 하는지 .spec-harness/run/mods-display/<work>.json에 기록 (화면용, 게이트 아님)
-  set-stage       spec 레벨 checklist의 Stage 8/9/10 상태 갱신 (메인의 Execution 자동 흐름 + PR Review/Root Sync — preflight·finalize는 안 건드림)
+  set-stage       spec 레벨 checklist의 실행 묶음 Stage 상태 갱신 (Execution·Root Sync·PR Review·Archive — preflight·finalize는 안 건드림)
   finalize        phase 닫기: 이 phase의 completed_at·spec index 동기화(워킹트리) + 선택적 push (finalizer agent 전용)
-  export-history  phase index·ac-output의 실행 이력을 execution-history.json으로 모음 (Root Sync에서 _archive로 옮기기 전)
+  export-history  phase index·ac-output의 실행 기록을 execution-history.json으로 모음 (Archive에서 _archive로 옮기기 전)
   lint-steps      step 문서의 Acceptance Criteria 파싱 계약 검사 (실행하지 않고 형식만)
   close-analyze   analysis.json의 CRITICAL 처리·step 형식을 확인하고 Analyze(7)를 닫음 + fingerprint 기록
   start-review    검사관을 띄우기 직전에 검사 대상 문서의 지문을 고정
@@ -593,12 +593,13 @@ def cmd_init_checklist(args) -> int:
 def cmd_set_stage(args) -> int:
     """spec 레벨 checklist의 한 Stage 상태를 갱신한다.
 
-    checklist는 spec 레벨 하나이고 Stage 8/9/10은 spec 전체의 진행이므로, phase 단위로 도는
+    checklist는 spec 레벨 하나이고 실행 묶음의 Stage는 spec 전체의 진행이므로, phase 단위로 도는
     preflight·finalize가 아니라 이 명령으로 spec 단위에 한 번씩 갱신한다.
       - Stage 8(Execution): 메인이 자동 흐름에서 호출한다 — 진입 시 in_progress, phase 루프를 다 돈 뒤 completed.
           set-stage <spec> Execution in_progress
           set-stage <spec> Execution completed
-      - Stage 9/10(PR Review/Root Sync): 리뷰·승격 등 사람 판단 시점에 같은 방식으로 갱신한다.
+      - Root Sync·Archive: 그 단계를 마친 뒤 completed로 찍는다. Root Sync는 옛 ADR 검사를 통과해야 닫힌다.
+      - PR Review: 사용자가 검토를 끝냈다고 알린 뒤 completed로 찍는다.
     """
     checklist_dir = Path(args.checklist_dir).resolve()
     not_found = {"ok": False, "error": f"checklist에서 '{args.stage}' 항목을 찾지 못했다(경로: {checklist_dir}). "
@@ -617,6 +618,10 @@ def cmd_set_stage(args) -> int:
     if args.stage not in allowed:
         emit({"ok": False, "error": f"set-stage로 갱신할 수 있는 Stage는 {sorted(allowed)}뿐이다. "
               f"'{args.stage}'는 진행하며 작성·갱신하는 단계다."})
+        return 1
+    pending = incomplete_before(read_json(checklist_path), stage_set, args.stage) if args.status != "pending" else []
+    if pending:
+        emit({"ok": False, "error": f"'{args.stage}' 앞 단계가 끝나지 않았다.", "incomplete": pending})
         return 1
     if args.stage == "Root Sync" and args.status == "completed":
         result = adr_check(checklist_dir, gate=True)
@@ -841,7 +846,7 @@ def cmd_export_history(args) -> int:
     """실행 이력을 `<spec>/execution-history.json`으로 모은다.
 
     phase index와 ac-output은 진행 상태·실행 부산물이라 추적되지 않아 작업 폴더와 함께 사라진다.
-    Root Sync가 `_archive`로 옮기기 전에 이 파일을 만들어 함께 커밋해야 회고가 나중에 읽을 수 있다.
+    Archive가 `_archive`로 옮기기 전에 이 파일을 만들어 함께 커밋해야 회고가 나중에 읽을 수 있다.
     """
     spec_dir = Path(args.spec_dir).resolve()
     phases_dir = spec_dir / "phases"
@@ -1770,9 +1775,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--reset", action="store_true", help="모든 단계가 끝난 checklist를 새로 만든다(기능 변경 시작)")
     p_init.set_defaults(func=cmd_init_checklist)
 
-    p_stage = sub.add_parser("set-stage", help="spec 레벨 checklist의 Stage 상태 갱신(메인의 Execution 자동 흐름 + PR Review/Root Sync)")
+    p_stage = sub.add_parser("set-stage", help="spec 레벨 checklist의 실행 묶음 Stage 상태 갱신(Execution·Root Sync·PR Review·Archive)")
     p_stage.add_argument("checklist_dir", help="spec 디렉터리(workflow-checklist.json이 있는 spec 루트)")
-    p_stage.add_argument("stage", help="Stage 제목 (예: Execution, PR Review, Root Sync)")
+    p_stage.add_argument("stage", help="Stage 제목 (예: Execution, Root Sync, PR Review, Archive)")
     p_stage.add_argument("status", choices=["pending", "in_progress", "completed"])
     p_stage.set_defaults(func=cmd_set_stage)
 
@@ -1789,7 +1794,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_fin.add_argument("--no-push", action="store_true")
     p_fin.set_defaults(func=cmd_finalize)
 
-    p_hist = sub.add_parser("export-history", help="실행 이력을 execution-history.json으로 모음(Root Sync 전)")
+    p_hist = sub.add_parser("export-history", help="실행 기록을 execution-history.json으로 모음(Archive에서 옮기기 전)")
     p_hist.add_argument("spec_dir", help="spec 디렉터리(phases/가 있는 spec 루트)")
     p_hist.set_defaults(func=cmd_export_history)
 

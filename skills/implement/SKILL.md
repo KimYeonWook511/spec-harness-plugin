@@ -73,8 +73,9 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 | 변환·검증 | Steps(step 분해) |  |
 | 변환·검증 | Analyze |  |
 | 실행 | Execution |  |
-| 실행 | PR Review(PR 리뷰) |  |
 | 실행 | Root Sync(루트 문서 반영) |  |
+| 실행 | PR Review(PR 리뷰) |  |
+| 실행 | Archive(spec 문서 보관) |  |
 
 ## 진행 표시
 
@@ -132,11 +133,11 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 `<CORE_DIR>/references/stages/analyze.md`를 그대로 따른다(`start-review <S> --stage Analyze`, `close-analyze <S>`). 검사관 프롬프트에는 `<SKILL_DIR>/references/design-review.md`의 "Analyze에 더하는 것"을 함께 넣는다.
 
-### 9~11. Execution · PR Review · Root Sync
+### 9~12. Execution · Root Sync · PR Review · Archive
 
-`<CORE_DIR>/references/stages/execution.md`·`pr-review.md`·`root-sync.md`를 따른다. 다른 점:
+`<CORE_DIR>/references/stages/execution.md`·`root-sync.md`·`pr-review.md`·`archive.md`를 따른다. 단계 번호는 하나씩 밀린다(Root Sync 10, PR Review 11, Archive 12). 다른 점:
 
 - developer는 가져온 요구·시나리오·계약과 `verification.md`를 함께 받는다. `upstream/`은 고치지 않는다.
 - preflight가 `upstream/`이 그대로인지와 docs 저장소의 새 버전을 함께 본다. 이 기능의 major 새 버전이 있으면 막힌다. 사용자가 지금 다시 가져와 Scope부터 다시 볼지, 이 버전으로 마치고 다음 새 버전 반영 작업에서 할지 고른다. 뒤쪽이면 `apply-later <S> --version <버전>`으로 기록하고, 그 뒤로는 막지 않는다. 의존 기능의 major 새 버전과 minor 새 버전은 `upstream_notes`로 알린다. 알림이 오면 사용자에게 전한다.
 - PR 본문에 `upstream.json`의 `apply_later`에 있는 버전을 "나중에 반영할 버전"으로 적는다.
-- "명세를 먼저 커밋한다"에서 커밋하는 파일과 Root Sync에서 `_archive`로 옮기는 파일에 `upstream.json`·`upstream/`·`review-design.json`을 넣는다. 나중에 이 구현이 어느 버전을 기준으로 했는지 저장소 안에서 확인할 수 있다.
+- "명세를 먼저 커밋한다"에서 커밋하는 파일과 Archive에서 `_archive`로 옮기는 파일에 `upstream.json`·`upstream/`·`review-design.json`을 넣는다. 나중에 이 구현이 어느 버전을 기준으로 했는지 저장소 안에서 확인할 수 있다.
