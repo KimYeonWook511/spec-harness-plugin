@@ -409,7 +409,7 @@ export const register: Register = (on, options) => {
         </Text>
         {current.stages.map(s => {
           const isNow = s.title === current.stage
-          const mark = s.isDone ? '✅' : isNow ? '🔄' : '⏳'
+          const mark = s.isDone ? '✅' : isNow ? '🔄' : '⬜'
           return (
             <Box key={s.title} flexDirection="column">
               <Box flexDirection="row">

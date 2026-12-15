@@ -159,7 +159,7 @@ test('진행 패널은 단계마다 끝났는지와 하는 일을, 지금 단계
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANEL, surface })
     const texts = async (pattern: RegExp) => (await ui.findAll({ type: 'Text', text: pattern })).map(t => t.text)
-    expect(await texts(/^(✅|🔄|⏳)$/u)).toEqual(['✅', '✅', '🔄', '⏳'])
+    expect(await texts(/^(✅|🔄|⬜)$/u)).toEqual(['✅', '✅', '🔄', '⬜'])
     expect(await texts(/^(Review|검사관 넷이 검사한다)$/)).toEqual(['Review', '검사관 넷이 검사한다'])
     expect(await texts(/^ +[├└]$/)).toEqual(['  ├', '  └'])
     expect(await texts(/^(✅|🔄) \d회차/u)).toEqual([

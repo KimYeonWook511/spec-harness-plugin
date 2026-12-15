@@ -86,11 +86,11 @@ spec-harness:feature  F09-coupon
 🔄 Review     검사관 넷이 기능 spec을 검사한다
   ├ ✅ 1회차 — CRITICAL 1 · HIGH 2 · MEDIUM 1 (고침 3 · 거절 1)
   └ 🔄 2회차 — 처리 중 · 3개 중 1개 남음 — HIGH 1 · MEDIUM 2
-⏳ Freeze     동결 조건을 확인하고 버전 태그를 만든다
+⬜ Freeze     동결 조건을 확인하고 버전 태그를 만든다
 지금: 약속 검사관에게 보내는 중
 ```
 
-- `✅`는 checklist에서 `completed`인 단계, `🔄`는 지금 단계, `⏳`는 나머지다.
+- `✅`는 checklist에서 `completed`인 단계, `🔄`는 지금 단계, `⬜`는 아직 시작하지 않은 단계다.
 - 지금 단계 아래에 가지로 붙는 것: 검사 단계는 회차마다 한 줄, 그 밖의 단계는 `note`와 Execution의 step. 끝난 검사 단계에는 `N회차에서 닫음` 한 줄이 남는다.
 - 회차는 셋 중 하나다. 끝난 회차는 `✅`와 발견 수, 처리 방향별 수를 보인다.
 
