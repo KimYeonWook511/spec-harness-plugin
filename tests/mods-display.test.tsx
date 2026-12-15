@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 
 import type { On } from 'claude-code'
 
+import { pickWork, roundsOf, stageOf } from '../hooks/mods-display'
 import type { Display } from '../hooks/mods-display-state'
 
 const BAND = {
@@ -45,7 +46,7 @@ const REVIEW: Display = {
   stage: 'Review',
   order: 6,
   total: 7,
-  note: '2회차',
+  note: '2회차 처리 중',
   findings: { CRITICAL: 0, HIGH: 1, MEDIUM: 2 },
   step: null,
   stages: STAGES.map(([title, summary], i) => ({
@@ -53,7 +54,10 @@ const REVIEW: Display = {
     summary,
     isDone: i < 2,
     branches: title === 'Review'
-      ? [{ text: '1회차', detail: 'HIGH 3 · MEDIUM 2' }, { text: '2회차', detail: 'HIGH 1 · MEDIUM 2', isActive: true }]
+      ? [
+          { mark: '✅', text: '1회차', detail: 'HIGH 3 · MEDIUM 2 (고침 4 · 거절 1)' },
+          { mark: '🔄', text: '2회차', detail: '처리 중 · 3개 중 1개 남음 — HIGH 1 · MEDIUM 2', isActive: true },
+        ]
       : [],
   })),
 }
@@ -74,7 +78,7 @@ test('진행 중인 작업이 있으면 단계와 지금 하는 일을 한 줄�
     const ui = await $.ui.mount({ ...BAND, surface })
     const row = await ui.find({ type: 'Text', text: /F09-coupon/ })
     expect(row?.text).toBe(
-      'spec-harness:feature › F09-coupon › Review (6/7) — 2회차 · HIGH 1 · 질문: 어느 쪽으로 고칠까요?',
+      'spec-harness:feature › F09-coupon › Review (6/7) — 2회차 처리 중 · HIGH 1 · 질문: 어느 쪽으로 고칠까요?',
     )
     await ui.unmount()
   }
@@ -155,16 +159,48 @@ test('진행 패널은 단계마다 끝났는지와 하는 일을, 지금 단계
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANEL, surface })
     const texts = async (pattern: RegExp) => (await ui.findAll({ type: 'Text', text: pattern })).map(t => t.text)
-    expect(await texts(/^[✓▶○]$/)).toEqual(['✓', '✓', '▶', '○'])
+    expect(await texts(/^(✅|🔄|⏳)$/u)).toEqual(['✅', '✅', '🔄', '⏳'])
     expect(await texts(/^(Review|검사관 넷이 검사한다)$/)).toEqual(['Review', '검사관 넷이 검사한다'])
     expect(await texts(/^ +[├└]$/)).toEqual(['  ├', '  └'])
-    expect(await texts(/회차/)).toEqual([
-      '1회차 — HIGH 3 · MEDIUM 2',
-      '2회차 (진행 중) — HIGH 1 · MEDIUM 2',
+    expect(await texts(/^(✅|🔄) \d회차/u)).toEqual([
+      '✅ 1회차 — HIGH 3 · MEDIUM 2 (고침 4 · 거절 1)',
+      '🔄 2회차 — 처리 중 · 3개 중 1개 남음 — HIGH 1 · MEDIUM 2',
     ])
     expect(await texts(/지금:/)).toEqual(['지금: 에이전트 feature-analyzer-promise: 약속 검사'])
     await ui.unmount()
   }
+})
+
+test('기록된 단계가 이미 끝났으면 아직 끝나지 않은 첫 단계를 지금 단계로 본다', () => {
+  const set = { stages: STAGES.map(([title]) => ({ title })) }
+  expect(stageOf(set, new Set(['Interview', 'Specify']), 'Review')).toBe('Review')
+  expect(stageOf(set, new Set(['Interview', 'Specify', 'Review']), 'Review')).toBe('Freeze')
+  expect(stageOf(set, new Set(), 'Interview')).toBe('Interview')
+})
+
+test('회차는 처리 방향을 모두 정하면 끝나고, 검사관을 다시 띄우면 다음 회차가 열린다', () => {
+  const fixed = { kind: 'fixed' }
+  const first = { round: 1, findings: [{ severity: 'HIGH', disposition: fixed }] }
+  const states = (review: Parameters<typeof roundsOf>[0], inspecting: boolean) =>
+    roundsOf(review, inspecting).map(r => `${r.round}:${r.state}`)
+
+  expect(states(null, true)).toEqual(['1:inspecting'])
+  expect(states({ findings: [{ severity: 'HIGH' }, { severity: 'MEDIUM', disposition: fixed }] }, false)).toEqual(['1:deciding'])
+  expect(states({ findings: first.findings }, false)).toEqual(['1:done'])
+  expect(states({ findings: first.findings }, true)).toEqual(['1:done', '2:inspecting'])
+  expect(states({ findings: [], previous_rounds: [first] }, true)).toEqual(['1:done', '2:inspecting'])
+  expect(states({ findings: [{ severity: 'MEDIUM' }], previous_rounds: [first] }, false)).toEqual(['1:done', '2:deciding'])
+})
+
+test('이 세션이 기록하지 않았으면 세션 폴더나 그 아래에서 기록한 작업이 하나뿐일 때 그것을 고른다', () => {
+  const works = [
+    { name: 'F01-login', cwd: '/repo/worktrees/F01' },
+    { name: 'F02-coupon', cwd: '/repo/worktrees/F02' },
+  ]
+  expect(pickWork(works, '/repo/worktrees/F02')).toBe('F02-coupon')
+  expect(pickWork(works.slice(0, 1), '/repo')).toBe('F01-login')
+  expect(pickWork(works, '/repo')).toBeNull()
+  expect(pickWork(works, '/other')).toBeNull()
 })
 
 test('진행 패널은 이 세션이 기록한 작업이 없으면 그렇다고 보인다', async ($, on) => {

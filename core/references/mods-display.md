@@ -50,7 +50,8 @@ python3 "<EXEC>" mods-display <임시 이름> <단계> --rename <work>
 이름은 `spec-harness:<skill>`로 쓴다. 세션마다 자기 작업만 보인다. 같은 저장소에서 F01·F02·F03을 세 세션으로 돌려도 각 창에는 그 세션의 작업이 보인다.
 
 - 이 세션의 메인 에이전트가 `mods-display`에 성공하면, 출력의 `work`가 이 세션의 작업이 된다.
-- 이 세션이 아직 기록하지 않았거나 그 작업이 끝났으면 아무것도 보이지 않는다.
+- 이 세션이 아직 기록하지 않았으면, 세션 폴더나 그 아래 worktree에서 기록한 진행 중인 작업이 하나뿐일 때 그것을 보인다. 새 세션이나 요약된 대화에서 이어 갈 때 비지 않게 한다.
+- 고를 작업이 없거나 그 작업이 끝났으면 아무것도 보이지 않는다.
 
 화면이 읽는 것:
 
@@ -59,35 +60,45 @@ python3 "<EXEC>" mods-display <임시 이름> <단계> --rename <work>
 | 작업, 지금 단계, 지금 하는 일, 위치 | `mods-display/<work>.json` |
 | 단계가 끝났는지 | `<spec_dir>/workflow-checklist.json`. 없으면(Interview) 모두 끝나지 않은 것으로 본다 |
 | 단계 목록과 단계마다 하는 일 한 줄 | `<CORE_DIR>/stages.json`의 `stages[].summary` |
-| 남은 발견 수 | `<spec_dir>`의 검사 결과 파일(`review.json`·`review-design.json`·`analysis.json`)에서 처리(`disposition`)가 없는 발견 |
+| 회차와 남은 발견 수 | `<spec_dir>`의 검사 결과 파일(`review.json`·`review-design.json`·`analysis.json`)의 `findings`·`previous_rounds`와 처리(`disposition`) |
+| 검사관이 도는 중인지 | checklist의 그 단계 `inspected_at`이 결과 파일을 쓴 시각보다 늦으면 검사 중이다 |
 | Execution의 step | `<spec_dir>/phases/index.json`과 `phases/<phase>/index.json` |
+
+기록된 단계가 checklist에서 이미 `completed`면 아직 끝나지 않은 첫 단계를 지금 단계로 보고 `note`는 버린다.
 
 **진행 띠** (입력창 위 한 줄)
 
 ```
-spec-harness:feature › F09-coupon › Review (6/7) — 2회차 · HIGH 1
+spec-harness:feature › F09-coupon › Review (6/7) — 2회차 처리 중 · HIGH 1
 spec-harness:run › login-retry › Execution (8/10) — phase 2 · step 3/5
 ```
 
 - `(6/7)`은 지금 단계의 순서와 단계 수다.
-- `—` 뒤는 검사 단계면 회차와 처리하지 않은 CRITICAL·HIGH 수, 그 밖의 단계는 `note`와 Execution의 step, 그리고 "지금"이다. "지금"은 메인 에이전트의 도구 호출에서 채운다: 질문(`AskUserQuestion`), 문서 쓰기(`Write`·`Edit`의 경로), 에이전트(`Agent`·`SendMessage`), `execute.py` 명령. turn이 끝나면 지운다.
+- `—` 뒤는 검사 단계면 회차와 그 상태(아래 회차 규칙), 처리하지 않은 CRITICAL·HIGH 수, 그 밖의 단계는 `note`와 Execution의 step, 그리고 "지금"이다. "지금"은 메인 에이전트의 도구 호출에서 채운다: 질문(`AskUserQuestion`), 문서 쓰기(`Write`·`Edit`의 경로), 에이전트(`Agent`·`SendMessage`), `execute.py` 명령. turn이 끝나면 지운다.
 - 단계가 없는 skill(`adr-lint`, `update` 등)은 turn이 도는 동안 이름과 "지금"만 보인다.
 
 **진행 패널** (대화 옆. 띠 끝의 `패널 열기` 버튼이나 `/spec-harness-panel`로 연다)
 
 ```
 spec-harness:feature  F09-coupon
-✓ Interview  원하는 결과·핵심 흐름·만들지 않는 것을 묻는다
-✓ Specify    작업 공간과 checklist를 만들고 spec.md를 쓴다
-▶ Review     검사관 넷이 기능 spec을 검사한다
-  ├ 1회차 — CRITICAL 1 · HIGH 2 · MEDIUM 1
-  └ 2회차 (진행 중) — HIGH 1 · MEDIUM 2
-○ Freeze     동결 조건을 확인하고 버전 태그를 만든다
+✅ Interview  원하는 결과·핵심 흐름·만들지 않는 것을 묻는다
+✅ Specify    작업 공간과 checklist를 만들고 spec.md를 쓴다
+🔄 Review     검사관 넷이 기능 spec을 검사한다
+  ├ ✅ 1회차 — CRITICAL 1 · HIGH 2 · MEDIUM 1 (고침 3 · 거절 1)
+  └ 🔄 2회차 — 처리 중 · 3개 중 1개 남음 — HIGH 1 · MEDIUM 2
+⏳ Freeze     동결 조건을 확인하고 버전 태그를 만든다
 지금: 약속 검사관에게 보내는 중
 ```
 
-- `✓`는 checklist에서 `completed`인 단계, `▶`는 지금 단계, `○`는 나머지다.
-- 지금 단계 아래에 가지로 붙는 것: 검사 단계는 회차마다 그 회차에 나온 발견 수 한 줄, 그 밖의 단계는 `note`와 Execution의 step. 끝난 검사 단계에는 `N회차에서 닫음` 한 줄이 남는다.
+- `✅`는 checklist에서 `completed`인 단계, `🔄`는 지금 단계, `⏳`는 나머지다.
+- 지금 단계 아래에 가지로 붙는 것: 검사 단계는 회차마다 한 줄, 그 밖의 단계는 `note`와 Execution의 step. 끝난 검사 단계에는 `N회차에서 닫음` 한 줄이 남는다.
+- 회차는 셋 중 하나다. 끝난 회차는 `✅`와 발견 수, 처리 방향별 수를 보인다.
+
+  | 상태 | 언제 |
+  | --- | --- |
+  | `🔄 검사 중` | 검사관을 띄운 뒤 결과 파일이 아직 쓰이지 않았다 |
+  | `🔄 처리 중` | 처리 방향을 정하지 않은 발견이 남았다 |
+  | `✅` | 모든 발견의 처리 방향을 정했다 |
 - 언제 여는지는 플러그인 설정 `panel`(`/config`의 spec-harness 진행 패널)이 정한다.
 
   | 값 | 동작 |

@@ -15,10 +15,10 @@ const isPanelOpen = atom({ plugin: 'spec-harness', key: 'isPanelOpen' } as const
 // auto에서 한 세션에 한 번만 저절로 연다. 사용자가 닫으면 다시 열지 않는다.
 const didAutoOpen = atom({ plugin: 'spec-harness', key: 'didAutoOpen' } as const, false)
 
-type Stage = { title: string; status: string }
+type Stage = { title: string; status: string; inspected_at?: string }
 type Work = { workflow: string; skill: string; current: string; note?: string; cwd: string; spec_dir?: string }
 type StageSet = { stages: { title: string; summary?: string }[]; execution?: string; reviews?: Record<string, { file: string }> }
-type Finding = { severity?: string; disposition?: unknown }
+type Finding = { severity?: string; disposition?: { kind?: string } | null }
 
 const DISPLAY_DIR = '.spec-harness/run/mods-display'
 
@@ -45,11 +45,40 @@ async function mainCheckout($: EngineInterface, cwd: string): Promise<string> {
 }
 
 // 단계가 끝났는지는 checklist에만 있다. 없으면(Interview) 모두 끝나지 않은 것으로 본다.
-async function completedOf($: EngineInterface, w: Work): Promise<Set<string>> {
+async function checklistOf($: EngineInterface, w: Work): Promise<Stage[]> {
   const items = w.spec_dir
     ? (await readJson<{ items?: Stage[] }>($, `${w.spec_dir}/workflow-checklist.json`))?.items
     : null
-  return new Set((items ?? []).filter(s => s.status === 'completed').map(s => s.title))
+  return items ?? []
+}
+
+function isFinished(set: StageSet, completed: Set<string>): boolean {
+  return set.stages.every(s => completed.has(s.title))
+}
+
+// 이 세션이 아직 기록하지 않았으면, 세션 폴더나 그 아래 worktree에서 기록한 진행 중인 작업이 하나뿐일 때 그것을 보인다.
+export function pickWork(works: { name: string; cwd: string }[], cwd: string): string | null {
+  const exact = works.filter(w => w.cwd === cwd)
+  const under = works.filter(w => w.cwd.startsWith(`${cwd}/`))
+  const found = exact.length ? exact : under
+  return found.length === 1 ? found[0]!.name : null
+}
+
+async function unfinishedWorks($: EngineInterface, dir: string, stageSets: Record<string, StageSet>) {
+  const entries = await $.fs.list(dir).catch(() => [])
+  const works: { name: string; cwd: string }[] = []
+  for (const entry of entries.filter(e => e.kind === 'file' && e.name.endsWith('.json'))) {
+    const w = await readJson<Work>($, `${dir}/${entry.name}`)
+    const set = w ? stageSets[w.workflow] : undefined
+    if (w && set && !isFinished(set, completedSet(await checklistOf($, w)))) {
+      works.push({ name: entry.name.slice(0, -'.json'.length), cwd: w.cwd })
+    }
+  }
+  return works
+}
+
+function completedSet(items: Stage[]): Set<string> {
+  return new Set(items.filter(s => s.status === 'completed').map(s => s.title))
 }
 
 type Round = { round?: number; kind?: string; findings?: Finding[] }
@@ -58,6 +87,15 @@ type Review = { findings: Finding[]; previous_rounds?: Round[] }
 async function reviewOf($: EngineInterface, path: string): Promise<Review | null> {
   const review = await readJson<Review>($, path)
   return Array.isArray(review?.findings) ? review : null
+}
+
+// 검사관을 띄운 뒤(start-review가 inspected_at을 남긴 뒤) 결과 파일이 아직 쓰이지 않았으면 검사 중이다.
+async function isInspecting($: EngineInterface, item: Stage | undefined, path: string): Promise<boolean> {
+  if (!item?.inspected_at || item.status === 'completed') {
+    return false
+  }
+  const written = await $.fs.stat(path).then(s => s.mtimeMs).catch(() => 0)
+  return written < Date.parse(item.inspected_at)
 }
 
 function remaining(review: Review): NonNullable<Display['findings']> {
@@ -74,20 +112,52 @@ function countsOf(findings: Finding[]): string {
   return parts.length ? parts.join(' · ') : '발견 없음'
 }
 
-// 검사 단계의 회차 번호는 결과 파일의 previous_rounds에서 센다.
-function roundOf(review: Review): number {
-  return (review.previous_rounds ?? []).length + 1
+const DISPOSITIONS: [string, string][] = [['fixed', '고침'], ['rejected', '거절'], ['deferred', '미룸']]
+
+function decisionsOf(findings: Finding[]): string {
+  const parts = DISPOSITIONS
+    .map(([kind, label]) => [label, findings.filter(f => f.disposition?.kind === kind).length] as const)
+    .filter(([, n]) => n > 0)
+    .map(([label, n]) => `${label} ${n}`)
+  return parts.length ? ` (${parts.join(' · ')})` : ''
 }
 
-// 회차마다 그 회차에 나온 발견 수.
-function roundBranches(review: Review, isNow: boolean): Branch[] {
-  if (!isNow) {
-    return [{ text: `${roundOf(review)}회차에서 닫음` }]
+export type RoundRow = { round: number; findings: Finding[]; state: 'done' | 'deciding' | 'inspecting' }
+
+// 회차는 모든 발견의 처리 방향을 정하면 끝난다. 검사관을 다시 띄우면 다음 회차가 열린다.
+export function roundsOf(review: Review | null, inspecting: boolean): RoundRow[] {
+  const rows: RoundRow[] = (review?.previous_rounds ?? []).map((r, i) => ({
+    round: r.round ?? i + 1,
+    findings: r.findings ?? [],
+    state: 'done',
+  }))
+  if (review && (!inspecting || review.findings.length)) {
+    const isOpen = !inspecting && review.findings.some(f => !f.disposition)
+    rows.push({ round: rows.length + 1, findings: review.findings, state: isOpen ? 'deciding' : 'done' })
   }
-  return [
-    ...(review.previous_rounds ?? []).map((r, i) => ({ text: `${r.round ?? i + 1}회차`, detail: countsOf(r.findings ?? []) })),
-    { text: `${roundOf(review)}회차`, detail: countsOf(review.findings), isActive: true },
-  ]
+  if (inspecting) {
+    rows.push({ round: rows.length + 1, findings: [], state: 'inspecting' })
+  }
+  return rows
+}
+
+const STATES = { inspecting: '검사 중', deciding: '처리 중', done: '처리 끝' } as const
+
+function activeDetail(row: RoundRow): string {
+  if (row.state === 'inspecting') {
+    return STATES.inspecting
+  }
+  const open = row.findings.filter(f => !f.disposition).length
+  return `${STATES.deciding} · ${row.findings.length}개 중 ${open}개 남음 — ${countsOf(row.findings)}`
+}
+
+function roundBranches(rows: RoundRow[], isNow: boolean): Branch[] {
+  if (!isNow) {
+    return [{ text: `${rows.length}회차에서 닫음` }]
+  }
+  return rows.map(r => r.state === 'done'
+    ? { mark: '✅', text: `${r.round}회차`, detail: `${countsOf(r.findings)}${decisionsOf(r.findings)}` }
+    : { mark: '🔄', text: `${r.round}회차`, detail: activeDetail(r), isActive: true })
 }
 
 async function stepOf($: EngineInterface, specDir: string): Promise<string | null> {
@@ -104,40 +174,55 @@ async function stepOf($: EngineInterface, specDir: string): Promise<string | nul
   return `step ${Math.min(done + 1, steps.length)}/${steps.length}`
 }
 
+// agent가 다음 단계의 기록을 빠뜨려도 끝난 단계를 지금 단계로 보이지 않는다.
+export function stageOf(set: StageSet, completed: Set<string>, recorded: string): string {
+  return completed.has(recorded) ? (set.stages.find(s => !completed.has(s.title))?.title ?? recorded) : recorded
+}
+
 async function displayOf($: EngineInterface, stageSets: Record<string, StageSet>): Promise<Display | null> {
   const cwd = await $.session.cwd()
   const dir = `${await mainCheckout($, cwd)}/${DISPLAY_DIR}`
-  const name = await read($, work)
+  const name = (await read($, work)) || pickWork(await unfinishedWorks($, dir, stageSets), cwd)
   const w = name ? await readJson<Work>($, `${dir}/${name}.json`) : null
   const set = w ? stageSets[w.workflow] : undefined
-  if (!w || !set) {
+  if (!name || !w || !set) {
     return null
   }
-  const completed = await completedOf($, w)
-  if (set.stages.every(s => completed.has(s.title))) {
+  const items = await checklistOf($, w)
+  const completed = completedSet(items)
+  if (isFinished(set, completed)) {
     return null
   }
-  const reviews: Record<string, Review | null> = {}
+  const stage = stageOf(set, completed, w.current)
+  const note = stage === w.current ? (w.note ?? null) : null
+  const rounds: Record<string, RoundRow[]> = {}
+  let review: Review | null = null
   for (const [title, r] of Object.entries(set.reviews ?? {})) {
-    reviews[title] = w.spec_dir ? await reviewOf($, `${w.spec_dir}/${r.file}`) : null
+    const path = `${w.spec_dir}/${r.file}`
+    if (w.spec_dir && (title === stage || completed.has(title))) {
+      const found = await reviewOf($, path)
+      const inspecting = title === stage && await isInspecting($, items.find(i => i.title === title), path)
+      rounds[title] = roundsOf(found, inspecting)
+      review = title === stage ? found : review
+    }
   }
-  const step = w.spec_dir && w.current === set.execution ? await stepOf($, w.spec_dir) : null
-  const current = reviews[w.current]
+  const last = rounds[stage]?.at(-1)
+  const step = w.spec_dir && stage === set.execution ? await stepOf($, w.spec_dir) : null
   return {
     skill: w.skill,
     work: name,
-    stage: w.current,
-    order: set.stages.findIndex(s => s.title === w.current) + 1,
+    stage,
+    order: set.stages.findIndex(s => s.title === stage) + 1,
     total: set.stages.length,
-    note: current ? `${roundOf(current)}회차` : (w.note ?? null),
-    findings: current ? remaining(current) : null,
+    note: last ? `${last.round}회차 ${STATES[last.state]}` : stage in rounds ? null : note,
+    findings: review && last?.state !== 'inspecting' ? remaining(review) : null,
     step,
     stages: set.stages.map(s => {
-      const isNow = s.title === w.current
-      const review = reviews[s.title]
-      const rounds = review && (isNow || completed.has(s.title)) ? roundBranches(review, isNow) : []
-      const extra = isNow && !review ? [w.note, step].filter((b): b is string => !!b).map(text => ({ text })) : []
-      return { title: s.title, summary: s.summary ?? '', isDone: completed.has(s.title), branches: [...extra, ...rounds] }
+      const isNow = s.title === stage
+      const rows = rounds[s.title] ?? []
+      const roundRows = rows.length ? roundBranches(rows, isNow) : []
+      const extra = isNow && !(s.title in rounds) ? [note, step].filter((b): b is string => !!b).map(text => ({ text })) : []
+      return { title: s.title, summary: s.summary ?? '', isDone: completed.has(s.title), branches: [...extra, ...roundRows] }
     }),
   }
 }
@@ -324,11 +409,11 @@ export const register: Register = (on, options) => {
         </Text>
         {current.stages.map(s => {
           const isNow = s.title === current.stage
-          const mark = s.isDone ? '✓' : isNow ? '▶' : '○'
+          const mark = s.isDone ? '✅' : isNow ? '🔄' : '⏳'
           return (
             <Box key={s.title} flexDirection="column">
               <Box flexDirection="row">
-                <Box width={2} flexShrink={0}>
+                <Box width={3} flexShrink={0}>
                   <Text bold={isNow} dimColor={s.isDone && !isNow}>{mark}</Text>
                 </Box>
                 <Box width={width} flexShrink={0}>
@@ -345,9 +430,9 @@ export const register: Register = (on, options) => {
                   </Box>
                   <Box flexGrow={1} flexShrink={1}>
                     <Text dimColor={!isNow}>
+                      {b.mark ? `${b.mark} ` : null}
                       {b.text}
-                      {b.isActive ? <Text bold color="warning"> (진행 중)</Text> : null}
-                      {b.detail ? ` — ${b.detail}` : null}
+                      {b.detail ? <Text bold={b.isActive}> — {b.detail}</Text> : null}
                     </Text>
                   </Box>
                 </Box>
