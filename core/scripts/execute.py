@@ -112,7 +112,7 @@ def validate_workflow_checklist(checklist_dir: Path) -> dict:
 
     참고: "Clarify 위험마커 0 + Analyze 통과"라는 의미 게이트는 별도 코드 검사가 아니라,
     그 단계를 completed로 표시하는 행위가 조건의 충족을 뜻한다는 규약으로 강제한다
-    (마커가 남았으면 Clarify를 completed로 두지 않고, Analyze가 실패하면 Analyze를 completed로 두지 않는다).
+    (마커가 남았으면 Clarify 다음 단계로 넘어가지 않고, Analyze가 실패하면 Analyze를 completed로 두지 않는다).
     """
     checklist_path = checklist_dir / "workflow-checklist.json"
     if not checklist_path.exists():
@@ -682,6 +682,7 @@ def cmd_mods_display(args) -> int:
         return 1
 
     spec_dir = here / instance_config.load_config(here)[SPEC_ROOT_KEYS[workflow]] / name
+    completed = complete_writing_stages(spec_dir, stage_set, args.stage)
     folder.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.tmp")
     write_json(tmp, {"workflow": workflow, "skill": stage_set.get("skill", workflow), "current": args.stage,
@@ -693,8 +694,23 @@ def cmd_mods_display(args) -> int:
     for other in folder.glob("*.json"):
         if other != path and is_finished(read_json(other)):
             other.unlink(missing_ok=True)
-    emit({"ok": True, "work": name, "stage": args.stage, "path": str(path)})
+    emit({"ok": True, "work": name, "stage": args.stage, "path": str(path),
+          **({"completed": completed} if completed else {})})
     return 0
+
+
+def complete_writing_stages(spec_dir: Path, stage_set: dict, stage: str) -> list[str]:
+    """다음 단계로 넘어가면 그 앞의 작성 단계를 completed로 둔다. 검사 단계와 set-stage 단계는 자기 명령이 닫는다."""
+    checklist_path = spec_dir / "workflow-checklist.json"
+    if not checklist_path.exists():
+        return []
+    owned = set(stage_set.get("set_stage", [])) | set(stage_set.get("reviews", {}))
+    titles = [s["title"] for s in stage_set["stages"]]
+    pending = set(incomplete_before(read_json(checklist_path), stage_set, stage)) - owned
+    done = [t for t in titles if t in pending]
+    for title in done:
+        update_workflow_item(spec_dir, title, "completed")
+    return done
 
 
 def adr_check(spec_dir: Path, gate: bool = False) -> dict:

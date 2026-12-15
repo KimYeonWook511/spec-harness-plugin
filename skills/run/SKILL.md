@@ -94,7 +94,7 @@ developer→reviewer→committer→recorder 서브에이전트를 돌린 뒤 fin
 
 상태 표는 `workflow-checklist.json`이 있으면 그 값을 기준으로 표시한다. checklist 생성 전에는 현재 대화에서 실제 완료한 Stage만 `✅`로 표시한다.
 
-Stage 1~6은 진행하며 작성하고, Stage 7(Analyze)은 `close-analyze`가 검사한 뒤 닫는다. Stage 8(Execution)은 메인이 흐름 양 끝에서 `set-stage`로 찍는다(→ `<CORE_DIR>/references/stages/execution.md`). Stage 9~11도 그 단계를 마친 시점에 `set-stage`로 찍는다. 앞 단계가 끝나지 않았으면 거절된다.
+Stage 1~6은 다음 Stage를 `mods-display`로 기록할 때 `completed`가 되고, Stage 7(Analyze)은 `close-analyze`가 검사한 뒤 닫는다. Stage 8(Execution)은 메인이 흐름 양 끝에서 `set-stage`로 찍는다(→ `<CORE_DIR>/references/stages/execution.md`). Stage 9~11도 그 단계를 마친 시점에 `set-stage`로 찍는다. 앞 단계가 끝나지 않았으면 거절된다.
 
 ---
 

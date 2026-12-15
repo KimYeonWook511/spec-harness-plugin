@@ -192,14 +192,14 @@ test('회차는 처리 방향을 모두 정하면 끝나고, 검사관을 다시
   expect(states({ findings: [{ severity: 'MEDIUM' }], previous_rounds: [first] }, false)).toEqual(['1:done', '2:deciding'])
 })
 
-test('이 세션이 기록하지 않았으면 세션 폴더나 그 아래에서 기록한 작업이 하나뿐일 때 그것을 고른다', () => {
+test('이 세션이 기록하지 않았으면 세션 폴더에서 기록한 작업이 하나뿐일 때 그것을 고른다', () => {
   const works = [
     { name: 'F01-login', cwd: '/repo/worktrees/F01' },
     { name: 'F02-coupon', cwd: '/repo/worktrees/F02' },
   ]
   expect(pickWork(works, '/repo/worktrees/F02')).toBe('F02-coupon')
-  expect(pickWork(works.slice(0, 1), '/repo')).toBe('F01-login')
-  expect(pickWork(works, '/repo')).toBeNull()
+  // 메인 체크아웃의 세션은 그 아래 worktree에서 다른 세션이 하는 작업을 고르지 않는다.
+  expect(pickWork(works.slice(0, 1), '/repo')).toBeNull()
   expect(pickWork(works, '/other')).toBeNull()
 })
 
