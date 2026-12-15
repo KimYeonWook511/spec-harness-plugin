@@ -36,9 +36,10 @@
 | Execution(8) | 검토 승인 | reviewer 판정이 `approved`다 | `reviewer`가 판정하고 `execute.js`가 막는다 |
 | Execution(8) | step 3회 시도 한도 | 한 step의 시도가 3회를 넘지 않는다(형식 오류·AC 미통과·재검토 요청을 합쳐 센다) | `execute.js`가 판정하고 막는다 |
 | Execution(8) | 중단된 step 재실행 | 그 step의 status가 `pending`이다 | `execute.js`가 판정하고 막는다 |
-| Root Sync(10) | 리뷰 완료 | Stage 9가 `completed`다. 리뷰 코멘트가 없다는 것은 완료를 뜻하지 않는다 | 사용자가 답해야 넘어간다 |
-| Root Sync(10) | 옛 ADR 검사 | 유효한 ADR을 모두 읽었다고 적혔고, 대체 표시가 기록과 맞고, 살아 있는 결정이 새 ADR에 있고, 옛 ADR의 본문이 그대로다 | `set-stage`가 `adr-check`로 판정하고 막는다. 무엇이 바뀌었고 무엇이 살아 있는지와 읽었다는 기록은 모델 판단이다 |
-| Root Sync(10) | 이른 머지 검사 | Root Sync가 `completed`이고 `_archive`로 옮긴 spec 문서가 HEAD에 커밋됐다 | `merge-hook`이 checklist와 git으로 판정한다. 거절할지 확인만 할지는 저장소 설정 `merge.agent`가 정한다 |
+| Root Sync(9)·PR Review(10)·Archive(11) | 단계 순서 | 앞 단계가 모두 `completed`다 | `set-stage`가 checklist로 판정하고 막는다 |
+| Root Sync(9) | 옛 ADR 검사 | 유효한 ADR을 모두 읽었다고 적혔고, 대체 표시가 기록과 맞고, 살아 있는 결정이 새 ADR에 있고, 옛 ADR의 본문이 그대로다 | `set-stage`가 `adr-check`로 판정하고 막는다. 무엇이 바뀌었고 무엇이 살아 있는지와 읽었다는 기록은 모델 판단이다 |
+| Archive(11) | 리뷰 완료 | 사용자가 검토를 끝냈다고 알렸다. 리뷰 코멘트가 없다는 것은 완료를 뜻하지 않는다 | 사용자가 답해야 넘어간다 |
+| Archive(11) | 이른 머지 검사 | Archive가 `completed`이고 `_archive`로 옮긴 spec 문서가 HEAD에 커밋됐다 | `merge-hook`이 checklist와 git으로 판정한다. 거절할지 확인만 할지는 저장소 설정 `merge.agent`가 정한다 |
 
 표에 나온 이름:
 
@@ -51,9 +52,9 @@
 | `reviewer` | 전용 에이전트 `spec-harness:reviewer`. 읽기만 해서 스스로 막지 못한다 |
 | 메인 에이전트 | 이 skill을 실행하는 에이전트 |
 
-**모델 판단이 하나도 끼지 않는 게이트는 여섯이다** — 실행 전 검사, push 대상, step 형식, 분석 최신, step 3회 시도 한도, 중단된 step 재실행. 이 여섯은 스크립트가 파일과 자기 데이터(checklist·문서 해시·파서 결과·시도 횟수·step status·git 원격)만 보고 정한다.
+**모델 판단이 하나도 끼지 않는 게이트는 일곱이다** — 실행 전 검사, push 대상, step 형식, 분석 최신, step 3회 시도 한도, 중단된 step 재실행, 단계 순서. 이 일곱은 스크립트가 파일과 자기 데이터(checklist·문서 해시·파서 결과·시도 횟수·step status·git 원격)만 보고 정한다.
 
-Root Sync의 게이트는 통과 조건에 checklist 상태가 들어가고, 그것은 메인이 찍는다. 다만 `_archive`로 옮긴 문서가 실제로 커밋됐는지는 git으로 확인하므로 **`_archive`로 옮기기를 건너뛴 것은 드러난다.** 이 hook은 agent의 Bash 명령만 본다 — 사람이 GitHub 웹에서 머지 버튼을 누르는 것은 막지 못한다.
+이른 머지 검사는 통과 조건에 checklist 상태가 들어가고, 그것은 메인이 찍는다. 다만 `_archive`로 옮긴 문서가 실제로 커밋됐는지는 git으로 확인하므로 **`_archive`로 옮기기를 건너뛴 것은 드러난다.** 이 hook은 agent의 Bash 명령만 본다 — 사람이 GitHub 웹에서 머지 버튼을 누르는 것은 막지 못한다.
 
 찾은 것 확인·동결 확인·검토 후 중단·실행 승인은 사용자가 답해야 넘어간다. 나머지 여덟(위험영역 확정, 확인 방법 완비, 원칙 점검, 문서 일치, 검사 대상 불변, AC 통과, 보고 대조, 검토 승인)은 에이전트의 판단이나 보고에 기대므로, 에이전트가 틀리면 통과하면 안 되는 것이 통과할 수 있다. AC 통과가 특히 그렇다.
 

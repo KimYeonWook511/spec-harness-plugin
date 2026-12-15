@@ -23,7 +23,7 @@ phase를 끝까지 돌리지 않는다 — 대신 preflight로 실행 워크플�
 docs: <spec명> 명세를 기록한다
 ```
 
-**왜 먼저 커밋하나.** 루트 문서 갱신은 Root Sync(10, 루트 문서 반영)까지 미뤄지는데, 그 사이 리뷰어는 "루트가 왜 코드와 안 맞나"를 판단할 근거가 없다. 그 근거가 spec 문서에 있으므로 리뷰 전에 보여야 한다. 마지막에 한 번에 올리면 정작 리뷰 시점에는 안 보인다.
+**왜 먼저 커밋하나.** 리뷰어가 코드와 함께 요구·설계·검사 기록을 보고 "왜 이렇게 만들었나"를 판단할 수 있어야 한다. 마지막에 한 번에 올리면 정작 리뷰 시점에는 안 보인다.
 
 커밋 대상은 spec 폴더의 `.md`, `analysis.json`, 방법론이 요구한 `.yaml`이다. 진행 상태·실행 부산물은 `.gitignore`가 막는다.
 
@@ -87,7 +87,7 @@ STDOUT으로 `{"ok": true, "execute": "...", "phase_dir": "...", "steps": [...],
 
 **③ Execution을 completed로 — 자동, 전 phase 완료 시 1회**
 
-phase 루프가 끝나 `phases/index.json`의 모든 phase status가 completed가 되면, 메인이 곧바로 Execution을 completed로 표시하고 PR Review(9, PR 검토)로 넘어간다.
+phase 루프가 끝나 `phases/index.json`의 모든 phase status가 completed가 되면, 메인이 곧바로 Execution을 completed로 표시하고 Root Sync(9, 루트 문서 반영)로 넘어간다.
 
 ```bash
 python3 "<EXEC>" set-stage <SPEC_ROOT>/<spec-name> Execution completed
@@ -131,13 +131,10 @@ phase 종료 시점에 finalizer 에이전트가 `execute.py finalize`를 실행
 1. phase index.json에 `completed_at`을 기록하고, spec 레벨 `phases/index.json`의 이 phase status를 `completed`로 동기화한다. (둘 다 진행 상태 파일이라 gitignore 대상이고 커밋하지 않은 작업 파일로만 남는다 — 재개·skip을 정하는 데 쓰인다.)
 2. `execution.push`가 true이고 `--no-push`가 아니면 현재 feature 브랜치를 원격으로 push한다. 이 push가 올리는 것은 step별 committer가 만든 **코드 커밋**이다.
 
-`execution.push`가 false면 push를 생략하지만, PR은 원격에 push해야 열 수 있으므로 Stage 9(PR Review)로 진행하려면 push가 필요하다.
+`execution.push`가 false면 push를 생략하지만, PR은 원격에 push해야 열 수 있으므로 Root Sync(9)에서 PR을 열려면 push가 필요하다.
 
 ## Stage 8 종료
 
-- Stage 8은 실행 워크플로로 phase의 step을 모두 완료하고, phase 끝에서 원격 push한 뒤 PR을 오픈하는 것으로 종료한다.
-- PR 오픈(`gh pr create`)은 메인 에이전트가 phase 루프 직후 수행한다. 실행 워크플로는 구현·검증·커밋·push까지 책임지고, PR 오픈은 그 바깥이다.
-- 루트 문서 동기화는 Stage 8(Execution)에 포함하지 않는다. Stage 10(Root Sync)에서 수행한다.
-- 실행 중 코드가 spec 설계와 달라지면 **해당 spec 폴더의 설계 md(`architecture.md`·`api-spec.md`·`db-schema.md`)만 실제 구현된 대로 갱신**하고 루트 문서는 건드리지 않는다. `spec.md`(요구·완료 기준)는 실행 중 편집하지 않는다 — 요구 변경은 Clarify(3, 모호함 해소)로 되돌아간다. 루트 문서에 반영하는 일은 Root Sync(10)가 한다.
-- PR은 Stage 8에서 한 번만 오픈한다. PR Review(9)는 같은 브랜치·같은 PR에 커밋·push를 더 쌓을 뿐 PR을 새로 열지 않는다.
-- PR을 오픈한 뒤 메인 에이전트는 PR Review(9)로 자동 진행하지 않고 멈춰, 사용자의 검토 완료 신호를 기다린다(완료 기준 → `pr-review.md`).
+- Stage 8은 실행 워크플로로 phase의 step을 모두 완료하고, phase 끝에서 원격 push하는 것으로 종료한다. PR은 Root Sync(9)가 루트 문서를 커밋한 뒤 연다.
+- 실행 중 코드가 spec 설계와 달라지면 **해당 spec 폴더의 설계 md(`architecture.md`·`api-spec.md`·`db-schema.md`)만 실제 구현된 대로 갱신**하고 루트 문서는 건드리지 않는다. `spec.md`(요구·완료 기준)는 실행 중 편집하지 않는다 — 요구 변경은 Clarify(3, 모호함 해소)로 되돌아간다. 루트 문서에 반영하는 일은 Root Sync(9)가 한다.
+- Execution을 completed로 찍으면 멈추지 않고 Root Sync(9)로 이어 간다.

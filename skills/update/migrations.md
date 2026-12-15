@@ -7,6 +7,15 @@
 
 ---
 
+## 12.0.0
+
+run·implement의 실행 묶음이 Execution → Root Sync(루트 문서·ADR 갱신 뒤 PR 열기) → PR Review → Archive(`_archive`로 옮기기)로 바뀌었다.
+
+| 대상 | 할 일 | 확인 | 고치는 법 |
+| --- | --- | --- | --- |
+| 모든 저장소 | checklist가 새 단계 순서와 맞아야 `preflight`와 `set-stage`가 받는다 | `<run_root>`·`<implement_root>` 아래 `workflow-checklist.json` 가운데 `Archive` 항목이 없는 것 | `Root Sync` 항목을 `Execution` 바로 뒤로 옮기고, 끝에 `{"group": "실행", "title": "Archive", "status": "<Root Sync의 상태>"}`를 더한 뒤 `order`를 1부터 다시 매긴다. 이미 PR을 연 작업은 Root Sync에서 PR을 새로 열지 않고 그 PR에 커밋한다 |
+| 모든 저장소 | `merge.agent`의 `root_sync`는 `archive`가 됐다. 그대로 두면 `ask`로 동작한다 | `config.json`의 `merge.agent`가 `root_sync`다 | `archive`로 바꾼다 |
+
 ## 11.0.0
 
 기능 spec은 경계의 모양과 서버 밖에서 보이는 약속만 정한다(`skills/feature/SKILL.md`의 "나누는 선"). docs 저장소는 기능 spec을 한 바퀴에 옮기고, 바뀐 기능은 major로 동결한다. CHANGELOG에는 기능마다 "내용의 자리를 옮기고 구현 저장소 몫을 뺌"과 "기존 구현에서 고칠 것: 없음"을 적는다.

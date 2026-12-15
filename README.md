@@ -39,9 +39,10 @@ flowchart TD
     S6 --> S7["7 Analyze<br>검사관 여섯"]
     S7 --> G{{"close-analyze<br>CRITICAL 처리 · step 형식"}}
     G --> S8["8 Execution<br>step마다 구현 → 검토 → 커밋"]
-    S8 --> S9["9 PR Review<br>사람이 검토"]
-    S9 --> S10["10 Root Sync<br>루트 문서 반영"]
-    S10 --> M["머지"]
+    S8 --> S9["9 Root Sync<br>루트 문서 반영 · PR 열기"]
+    S9 --> S10["10 PR Review<br>사람이 검토"]
+    S10 --> S11["11 Archive<br>내부 spec 문서 보관"]
+    S11 --> M["머지"]
 
     S3 -.원하는 것이 바뀜.-> S1
     S4 -.모호함 발견.-> S3
@@ -58,8 +59,9 @@ flowchart TD
 | 변환·검증 | [6 Steps](core/references/stages/steps.md) | step으로 나누고 step마다 AC를 쓴다 |
 | | [7 Analyze](core/references/stages/analyze.md) | 검사관 여섯이 문서를 나눠 검사한다 |
 | 실행 | [8 Execution](core/references/stages/execution.md) | 실행 워크플로가 step마다 구현 → AC → 검토 → 커밋을 돈다 |
-| | [9 PR Review](core/references/stages/pr-review.md) | 사람이 PR을 검토한다 |
-| | [10 Root Sync](core/references/stages/root-sync.md) | 저장소의 지금 상태를 적는 문서(루트 문서: ADR, API 명세 등)에 반영하고 내부 spec 폴더를 `_archive/`로 옮긴다 |
+| | [9 Root Sync](core/references/stages/root-sync.md) | 저장소의 지금 상태를 적는 문서(루트 문서: ADR, API 명세 등)에 반영하고 PR을 연다. 리뷰어는 코드와 갱신된 루트 문서를 함께 본다 |
+| | [10 PR Review](core/references/stages/pr-review.md) | 사람이 PR을 검토한다. 리뷰 반영으로 루트 문서가 담는 내용이 바뀌면 그 부분만 다시 맞춘다 |
+| | [11 Archive](core/references/stages/archive.md) | step마다 남은 실행 기록을 한 파일로 모으고, 내부 spec 폴더를 `_archive/`로 옮겨 같은 PR에 커밋한다 |
 
 어느 단계에서든 원하는 결과, 핵심 흐름, 만들지 않는 것이 바뀌어야 하면 Interview로 되돌아가 그 부분만 다시 찾는다.
 
@@ -78,8 +80,9 @@ flowchart TD
 | Analyze | 가장 심각한 발견(CRITICAL)이 사라졌거나, 이유를 남기고 그대로 두기로 했다. 작성한 문서를 검토했다 | 검사관과 스크립트, 사용자 |
 | Execution 시작 | 앞 단계가 모두 끝났고 검사한 뒤 문서를 고치지 않았다. 실행을 승인했다 | 스크립트, 사용자 |
 | step마다 | AC를 통과하고 reviewer가 승인했다. 3번 안에 끝났다 | 실행 워크플로 |
-| Root Sync | 리뷰가 끝났다고 답했다. 이 작업이 바꾼 옛 ADR을 처리했다 | 사용자, 스크립트 |
-| 머지 | Root Sync가 끝나고 옮긴 문서를 커밋했다 | hook(`merge.agent` 설정을 따른다) |
+| Root Sync | 이 작업이 바꾼 옛 ADR을 처리했다 | 스크립트 |
+| Archive | 리뷰가 끝났다고 답했다 | 사용자 |
+| 머지 | Archive가 끝나고 옮긴 문서를 커밋했다 | hook(`merge.agent` 설정을 따른다) |
 
 ### Analyze — 검사관 여섯
 
@@ -169,7 +172,7 @@ flowchart TB
 | [6 Design Review](skills/implement/references/design-review.md) | 검사관이 설계를 검사한다 |
 | [7 Steps](skills/implement/SKILL.md#7-steps) | step으로 나누고 step마다 AC를 쓴다 |
 | [8 Analyze](skills/implement/SKILL.md#8-analyze) | 검사관이 step까지 포함한 문서를 검사한다 |
-| [9 Execution · 10 PR Review · 11 Root Sync](skills/implement/SKILL.md#911-execution--pr-review--root-sync) | run의 같은 단계와 같다. 링크한 곳에 다른 점이 있다 |
+| [9 Execution · 10 Root Sync · 11 PR Review · 12 Archive](skills/implement/SKILL.md#912-execution--root-sync--pr-review--archive) | run의 같은 단계와 같다. 링크한 곳에 다른 점이 있다 |
 
 ---
 
@@ -257,7 +260,7 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 | `upstream` | implement용. 구현을 다시 확인하지 않아도 되는 새 버전(minor)이 docs 저장소에 있을 때 `on_newer_compatible`이 `warn`(기본)이면 알리고 `block`이면 실행을 막는다 |
 | `methodologies` | 켤 방법론. `ddd`(도메인 규칙을 어디 둘지), `bdd`(시나리오를 검증 단위로) |
 | `workspace` | `mode`(`worktree` 기본 · `branch`), `base_ref`(기본은 저장소 기본 브랜치), `branch_pattern`·`worktree_pattern`(`<type>`·`<name>` 치환), `types`(허용할 작업 종류). `types`가 비어 있고 최근 브랜치에도 정해진 형태가 없으면 feature·implement는 `feature/F01-v1-<작업 제목>`으로 짓는다 |
-| `merge.agent` | Root Sync 전에 에이전트가 머지하려 할 때: `ask`(기본) · `root_sync`(막음) · `deny`(모든 머지 막음) |
+| `merge.agent` | Archive 전에 에이전트가 머지하려 할 때: `ask`(기본) · `archive`(막음) · `deny`(모든 머지 막음) |
 | `plugin_version` | 이 저장소를 맞춘 플러그인 버전. `/spec-harness:update`가 적고, 처음 쓰는 저장소면 작업을 시작할 때 적는다 |
 
 ### 루트 ADR
@@ -305,5 +308,5 @@ docs 저장소는 `/.spec-harness/run/`과 `features/*/workflow-checklist.json`�
 | `workflows/execute.js` | 실행 워크플로 |
 | `agents/` | 검사관 6 (`analyzer-*`), 기능 spec 검사관 4 (`feature-analyzer-*`), 문장 다듬기 (`doc-polisher`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
 | `methodologies/` | 켜서 쓰는 방법론 (`ddd`, `bdd`) |
-| `hooks/` | 실행 로그 기록, Root Sync 전 머지 확인, 진행 띠와 진행 패널 (`mods-display.tsx`) |
+| `hooks/` | 실행 로그 기록, Archive 전 머지 확인, 진행 띠와 진행 패널 (`mods-display.tsx`) |
 | `tests/` | 진행 띠와 진행 패널 테스트 (`claude plugin test .`) |

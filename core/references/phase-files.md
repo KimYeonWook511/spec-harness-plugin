@@ -29,7 +29,7 @@ spec-harness가 다루는 phase 디렉터리의 파일 구조와, 각 단계가 
 ├── research.md                     # (선택) 기술 선택 조사 — 새 의존성·미해결 선택 시만
 ├── workflow-checklist.json         # spec 레벨: Stage 진행 추적 + 실행 전 게이트(preflight가 검사)
 ├── adr-relations.json              # Root Sync의 옛 ADR 검사 기록
-├── execution-history.json          # Root Sync 직전 export-history가 만드는 실행 이력 (회고 재료)
+├── execution-history.json          # Archive에서 export-history가 모은 실행 기록 (회고 재료)
 └── phases/
     ├── index.json                  # spec 레벨: phase 목록과 각 phase status
     └── <phase>/                    # 예: 1-main (단일) / 1-domain, 2-api (복수). 순번은 항상 1부터
@@ -41,7 +41,7 @@ spec-harness가 다루는 phase 디렉터리의 파일 구조와, 각 단계가 
 ```
 
 > checklist(`workflow-checklist.json`, spec 폴더 바로 아래)는 **spec 레벨에 하나**다. Stage 진행은 spec 전체의 것이고
-> PR·Root Sync(10, 루트 문서 반영)도 spec 단위이므로 phase마다 두지 않는다. phase가 여러 개여도 checklist는 하나이며, 각 phase는
+> Root Sync(9, 루트 문서 반영)·PR·Archive(11)도 spec 단위이므로 phase마다 두지 않는다. phase가 여러 개여도 checklist는 하나이며, 각 phase는
 > 그 안의 step만 실행 워크플로로 실행한다. (phases 폴더는 Steps(6, step 분해)에서 생기지만 checklist는 그보다 먼저 Specify(2, 명세 정의)에서 만들어지므로 phases 밖 spec 루트에 둔다.)
 
 > step 문서·phase index 골격도 템플릿 폴더에 있다(`step.md`·`phase-index.json`). 기계가 헤더 문자열로 파싱하므로 이 둘은 템플릿에서 복사해 쓴다.
@@ -139,8 +139,9 @@ Specify(2)에서 `init-checklist`가 만든다. 단계 목록은 `<CORE_DIR>/sta
     { "order": 6, "group": "변환·검증", "title": "Steps", "status": "completed" },
     { "order": 7, "group": "변환·검증", "title": "Analyze", "status": "completed" },
     { "order": 8, "group": "실행", "title": "Execution", "status": "pending" },
-    { "order": 9, "group": "실행", "title": "PR Review", "status": "pending" },
-    { "order": 10, "group": "실행", "title": "Root Sync", "status": "pending" }
+    { "order": 9, "group": "실행", "title": "Root Sync", "status": "pending" },
+    { "order": 10, "group": "실행", "title": "PR Review", "status": "pending" },
+    { "order": 11, "group": "실행", "title": "Archive", "status": "pending" }
   ]
 }
 ```
@@ -153,8 +154,8 @@ Specify(2)에서 `init-checklist`가 만든다. 단계 목록은 `<CORE_DIR>/sta
 - `workflow`: `stages.json`의 workflow 이름. run은 `harness`
 - `items`: `stages.json`의 단계 순서·제목과 일치해야 한다(order/title). `group`은 표시용이며 검증 대상이 아니다.
 - Stage 1~6은 진행하며 작성·갱신한다. Stage 7 Analyze(문서 검사)는 `close-analyze`만 `completed`로 만든다.
-- `Execution`(8)은 메인이 흐름 양 끝에서 `set-stage`로 찍는다(→ `stages/execution.md`). `PR Review`(9)·`Root Sync`(10)은 리뷰 결과·`_archive`로 옮기기 완료를 사람이 확인한 시점에 `set-stage`로 갱신한다. preflight·finalize는 phase 단위라 이 Stage들을 건드리지 않는다.
-- 단 10은 9가 `completed`된 뒤에만 갱신한다(9의 완료 기준 → `stages/pr-review.md`). Stage 10이 마지막이며, 이후 merge는 사람이 수동으로 한다.
+- `Execution`(8)은 메인이 흐름 양 끝에서 `set-stage`로 찍는다(→ `stages/execution.md`). `Root Sync`(9)·`PR Review`(10)·`Archive`(11)도 그 단계를 마친 시점에 `set-stage`로 찍는다. `set-stage`는 앞 단계가 끝나지 않았으면 거절한다. preflight·finalize는 phase 단위라 이 Stage들을 건드리지 않는다.
+- Archive(11)가 마지막이며, 이후 merge는 저장소 규칙대로 한다.
 - 이 파일은 로컬 추적용이다(진행 상태라 `.gitignore` 대상 — 6장 참고).
 
 ### analysis.json (Analyze 결과 + 항목별 처리)
@@ -352,9 +353,9 @@ reviewer는 이 파일의 최신 attempt를 읽어 developer의 자기보고와 
 
 ## 6. 실행 산출물 vs spec 문서
 
-**`<SPEC_ROOT>/<spec-name>/` 아래에서 `.gitignore` 대상은 진행 상태·실행 부산물뿐이다.** spec 문서는 Stage 8 진입 때 한 번 커밋되고, Root Sync(10)에서 `_archive/pr-<번호>-<spec명>/`로 옮겨진다. 그 사이 실제 구현된 대로 고친 수정은 그것을 만든 step 커밋에 함께 들어간다.
+**`<SPEC_ROOT>/<spec-name>/` 아래에서 `.gitignore` 대상은 진행 상태·실행 부산물뿐이다.** spec 문서는 Stage 8 진입 때 한 번 커밋되고, Archive(11)에서 `_archive/pr-<번호>-<spec명>/`로 옮겨진다. 그 사이 실제 구현된 대로 고친 수정은 그것을 만든 step 커밋에 함께 들어간다.
 
-`_archive`로 옮기는 것과 함께 사라지는 것의 목록은 `stages/root-sync.md`에 있다. `analysis.json`은 무엇을 발견하고 왜 그렇게 처리했는지를 나중에 되짚을 유일한 근거라 함께 옮긴다.
+`_archive`로 옮기는 것과 함께 사라지는 것의 목록은 `stages/archive.md`에 있다. `analysis.json`은 무엇을 발견하고 왜 그렇게 처리했는지를 나중에 되짚을 유일한 근거라 함께 옮긴다.
 
 보존 가치가 있는 결정과 설계는 Root Sync에서 루트 문서에도 반영된다.
 
@@ -363,7 +364,7 @@ reviewer는 이 파일의 최신 attempt를 읽어 developer의 자기보고와 
 | `phases/<phase>/index.json`, `phases/index.json` | recorder(step status·runs) / finalizer(completed_at·spec index) | preflight·재실행 때 건너뛸 step 결정 · export-history |
 | spec 문서 (spec·plan·architecture·data-model·db-schema·api-spec·adr·scenarios) | developer/사람 | reviewer·Root Sync |
 | `stepN-ac-output.json` | verify-ac(attempt마다 append) | reviewer(자기보고 대조) · export-history |
-| `execution-history.json` | export-history(Root Sync 직전) | retro |
+| `execution-history.json` | export-history(Archive) | retro |
 | `adr-relations.json` | adr-start(틀) · 메인(Root Sync) | adr-check · set-stage |
 | `logs/<role>.log` | 로깅 hook | 사람(사후 분석·디버깅) |
 

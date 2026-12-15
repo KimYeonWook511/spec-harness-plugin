@@ -9,12 +9,13 @@
       { "title": "Design", "group": "명세", "summary": "설계 문서와 phase를 정하고 요구를 동결한다" },
       { "title": "Steps", "group": "변환·검증", "summary": "phase를 step으로 나누고 실행 파일을 만든다" },
       { "title": "Analyze", "group": "변환·검증", "summary": "검사관 여섯이 문서를 검사한다" },
-      { "title": "Execution", "group": "실행", "summary": "실행 워크플로로 step을 구현하고 PR을 연다" },
+      { "title": "Execution", "group": "실행", "summary": "실행 워크플로로 step을 구현하고 push한다" },
+      { "title": "Root Sync", "group": "실행", "summary": "루트 문서와 ADR을 갱신하고 PR을 연다" },
       { "title": "PR Review", "group": "실행", "summary": "사용자가 PR을 검토한다" },
-      { "title": "Root Sync", "group": "실행", "summary": "루트 문서를 갱신하고 spec 문서를 _archive로 옮긴다" }
+      { "title": "Archive", "group": "실행", "summary": "실행 기록을 한 파일로 모으고 내부 spec 문서를 _archive로 옮긴다" }
     ],
     "execution": "Execution",
-    "set_stage": ["Execution", "PR Review", "Root Sync"],
+    "set_stage": ["Execution", "Root Sync", "PR Review", "Archive"],
     "reviews": {
       "Analyze": {
         "file": "analysis.json",
@@ -54,12 +55,13 @@
       { "title": "Design Review", "group": "설계", "summary": "검사관 여섯이 설계 문서를 검사한다" },
       { "title": "Steps", "group": "변환·검증", "summary": "phase를 step으로 나누고 실행 파일을 만든다" },
       { "title": "Analyze", "group": "변환·검증", "summary": "검사관 여섯이 문서를 검사한다" },
-      { "title": "Execution", "group": "실행", "summary": "실행 워크플로로 step을 구현하고 PR을 연다" },
+      { "title": "Execution", "group": "실행", "summary": "실행 워크플로로 step을 구현하고 push한다" },
+      { "title": "Root Sync", "group": "실행", "summary": "루트 문서와 ADR을 갱신하고 PR을 연다" },
       { "title": "PR Review", "group": "실행", "summary": "사용자가 PR을 검토한다" },
-      { "title": "Root Sync", "group": "실행", "summary": "루트 문서를 갱신하고 spec 문서를 _archive로 옮긴다" }
+      { "title": "Archive", "group": "실행", "summary": "실행 기록을 한 파일로 모으고 구현 spec 문서를 _archive로 옮긴다" }
     ],
     "execution": "Execution",
-    "set_stage": ["Execution", "PR Review", "Root Sync"],
+    "set_stage": ["Execution", "Root Sync", "PR Review", "Archive"],
     "reviews": {
       "Design Review": {
         "file": "review-design.json",
