@@ -8,9 +8,9 @@
 | --- | --- |
 | 검사 대상 고정 (검사관을 띄우기 직전) | `python3 "<EXEC>" start-review <F> --stage Review` |
 | 결과 파일 | `<F>/review.json` (형식은 `analysis.json`과 같다, `<CORE_DIR>/references/phase-files.md`) |
-| 정함 확인 | `python3 "<EXEC>" confirm-decided <F> --stage Review` |
+| 정한 것 확인 | `python3 "<EXEC>" confirm-decided <F> --stage Review` |
 | 닫기 | `python3 "<EXEC>" close-review <F> --stage Review` |
-| 검사관 | 아래 넷. 돈·데이터에 닿는 정함은 `analyze.md`의 결정 검사대로 `decision-checker`가, 문장은 닫기 직전에 `doc-polisher`가 본다 |
+| 검사관 | 아래 넷. 돈·데이터에 닿는 정한 것은 `analyze.md`의 결정 검사대로 `decision-checker`가, 문장은 닫기 직전에 `doc-polisher`가 본다 |
 
 ## 검사관에게 넘기는 것
 

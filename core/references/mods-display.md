@@ -7,11 +7,12 @@ skill이 지금 어느 단계에서 무엇을 하는지 화면에 보이게 한�
 ## 부르는 법
 
 ```bash
-python3 "<EXEC>" mods-display <work> <단계> --workflow <workflow> [--note "<지금 하는 일>"]
+python3 "<EXEC>" mods-display <work> <단계> --workflow <workflow> [--note "<지금 하는 일>"] [--done]
 python3 "<EXEC>" mods-display <임시 이름> <단계> --rename <work>
 ```
 
 - 단계에 들어갈 때 부른다. 그 앞의 작성 단계 중 끝나지 않은 것을 `completed`로 두고 출력의 `completed`에 적는다. 검사 단계·`set-stage` 단계는 건드리지 않는다. `--workflow`는 그 작업을 처음 기록할 때만 넣는다.
+- 작성 단계를 마치고 다음 단계로 바로 가지 않으면 그 단계 이름에 `--done`을 붙여 부른다. 그 단계도 `completed`가 되어, 다음 세션이 그 단계를 다시 열지 않는다.
 - Execution은 phase가 바뀌면 `--note "phase 2"`처럼 다시 부른다. 검사 단계(Review, Design Review, Analyze)의 회차는 화면이 결과 파일의 `previous_rounds`에서 세므로 `--note`가 필요 없다.
 - `--rename`은 이름이 정해지기 전에 남긴 기록을 옮긴다. 옮길 이름에 이미 기록이 있으면 거절한다.
 - 사용자에게 묻지 않고 부른다. 실패해도 작업을 멈추지 않는다.

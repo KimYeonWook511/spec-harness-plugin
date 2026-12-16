@@ -12,7 +12,7 @@
   - **`data-model.md`** — 도메인 엔티티·관계·식별·**상태 전이**(도메인 모델을 다루면). ← 위험영역.
   - **`db-schema.md`** — 테이블·인덱스·마이그레이션(물리 스키마). data-model이 개념, db-schema가 물리.
   - **`api-spec.md`** — API 요청·응답 형식(API 변경이 있으면).
-  - **`adr.md`** — spec 안의 ADR 초안(기록할 결정이 생기면 그때그때 append).
+  - **`adr.md`** — spec 안의 ADR 초안(기록할 결정이 생기면 그때그때 append. Clarify가 `## Clarifications`에 남긴 설계 결정도 옮긴다).
   - **`research.md`** — 기술 선택 조사(새 의존성·미해결 기술 선택이 있을 때만).
   - **활성 방법론의 템플릿** — 각 manifest의 `templates`에 있는 것을 이 spec의 설계 문서로 쓸 수 있다(`<PLUGIN_DIR>/methodologies/<이름>/templates/`). 필요한 것만 꺼내 쓰고, 방법론이 요구한 산출물(`requires_in_spec`)은 빠뜨리지 않는다. 모델 경계·용어 같은 설계 판단이 걸리면 그 방법론의 `consult` 모드 agent를 `Task`로 띄워 함께 잡는다.
 

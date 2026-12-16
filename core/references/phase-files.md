@@ -197,7 +197,7 @@ Analyze(7)의 검사관 여섯이 낸 JSON 블록을 메인이 모아 spec 레�
 필드 규칙:
 - `severity`는 `reported_by` 중 **가장 높은 값**이다. 낮춰 적으면 게이트가 열린다.
 - `reported_by`의 심각도가 엇갈리면 그것이 검사관 간 이견이다. 합치면서 지우지 않는다.
-- `disposition`은 항목별 처리 결과다. `null`(미처리) / `{"kind":"fixed","decision":"..."}`(사용자가 정한 방향과 이유) / `{"kind":"rejected","reason":"..."}` / `{"kind":"decided",...}`(에이전트가 정함, 칸은 아래 `decided`) / `{"kind":"deferred"}`(기록만, MEDIUM·LOW).
+- `disposition`은 항목별 처리 결과다. `null`(미처리) / `{"kind":"fixed","decision":"..."}`(사용자가 정한 방향과 이유) / `{"kind":"rejected","reason":"..."}` / `{"kind":"decided",...}`(에이전트가 정한 것, 칸은 아래 `decided`) / `{"kind":"deferred"}`(기록만, MEDIUM·LOW).
 - `previous_rounds`는 다시 검사하기 전에 옮겨 둔 이전 회차들이다(`[{round, kind, findings}]`, `kind`는 `첫 회차`·`이어 보기`·`닫기 전`). 닫기 명령은 `findings`만 본다.
   **CRITICAL은 `reason`이 있는 `rejected`나 `decided`만 `close-analyze`를 통과한다.** `decided`는 심각도와 상관없이 아래를 모두 만족해야 통과한다. 지난 회차의 것과 `clarify_decisions`도 본다.
 - `decided`의 칸:
