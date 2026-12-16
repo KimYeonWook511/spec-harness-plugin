@@ -101,7 +101,7 @@ flowchart TD
 
 고친 뒤에는 그 발견을 낸 검사관이 고친 곳만 다시 본다. 첫 회차 뒤 고친 것이 있으면 닫기 전에 새 검사관 여섯이 전체를 한 번 더 보고, 이때는 CRITICAL·HIGH만 올린다. MEDIUM·LOW만 남으면 멈추고 기록만 남길지 묻는다. 회차와 끝내는 기준은 [analyze.md](core/references/stages/analyze.md)에 있다.
 
-문구는 검사관이 보지 않는다. 닫기 직전에 [doc-polisher](agents/doc-polisher.md)가 `CLAUDE.md`의 문서 작성 규칙으로 문장을 한 번 보고 고칠 곳을 보고한다. 사용자가 고른 것만 고치고 다시 검사하지 않는다([문장 다듬기](core/references/stages/polish.md)).
+문구는 검사관이 보지 않는다. 닫기 직전에 [doc-polisher](agents/doc-polisher.md)가 `CLAUDE.md`의 문서 작성 규칙으로 문장을 한 번 보고 고칠 곳을 보고한다. 뜻이 바뀌지 않는 것은 고치고 알리며, 뜻이 바뀌는 것만 사용자에게 묻는다. 다시 검사하지 않는다([문장 다듬기](core/references/stages/polish.md)).
 
 에이전트가 묻지 않고 정한 것 가운데 돈·데이터에 닿는 것은 [decision-checker](agents/decision-checker.md)가 정한 이유를 모른 채 시나리오·계약·외부 서비스 문서·바깥 제한과 다시 대조한다. 어긋남이 없어야 닫힌다([결정 검사](core/references/stages/analyze.md#결정-검사)).
 
