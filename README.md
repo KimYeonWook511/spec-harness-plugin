@@ -260,7 +260,7 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 | `feature_root` | docs 저장소의 기능 spec 폴더 위치 (기본 `features`) |
 | `common_handling` | implement용. 상황 유형별로 한 번 정해 두고 여러 기능에 함께 쓰는 처리(예: 서버 오류면 안내하고 다시 시도하게 한다)를 적은 문서. Clarify와 Design Review가 이것을 기준으로 본다 |
 | `upstream` | implement용. 구현을 다시 확인하지 않아도 되는 새 버전(minor)이 docs 저장소에 있을 때 `on_newer_compatible`이 `warn`(기본)이면 알리고 `block`이면 실행을 막는다 |
-| `premises` | 기본 환경 전제에 이 저장소가 더하거나 바꾸는 문장 목록(예: `"외부 서비스의 관리 화면에서 사람이 직접 바꾸는 것도 고려한다"`). 기본 전제는 [premises.md](core/references/premises.md)에 있다 |
+| `premises` | 기본 환경 전제에 이 저장소가 더하거나 바꾸는 문장 목록(예: `"외부 서비스의 관리 화면에서 사람이 직접 바꾸는 것도 고려한다"`, `"앞단 프록시는 60초 동안 응답이 없으면 끊는다"`). 기본 전제는 [premises.md](core/references/premises.md)에 있다 |
 | `methodologies` | 켤 방법론. `ddd`(도메인 규칙을 어디 둘지), `bdd`(시나리오를 검증 단위로) |
 | `workspace` | `mode`(`worktree` 기본 · `branch`), `base_ref`(기본은 저장소 기본 브랜치), `branch_pattern`·`worktree_pattern`(`<type>`·`<name>` 치환), `types`(허용할 작업 종류). `types`가 비어 있고 최근 브랜치에도 정해진 형태가 없으면 feature·implement는 `feature/F01-v1-<작업 제목>`으로 짓는다 |
 | `merge.agent` | Archive 전에 에이전트가 머지하려 할 때: `ask`(기본) · `archive`(막음) · `deny`(모든 머지 막음) |
