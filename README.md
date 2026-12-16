@@ -4,7 +4,7 @@
 
 - 먼저 사용자가 원하는 것을 찾고, 그다음 정해진 결과에서 거꾸로 거슬러 오며 세부를 채운다.
 - 틀리면 데이터·돈·권한이 깨지는 값(위험영역)은 추측으로 채우지 않고 사용자에게 묻는다.
-- 추천이 하나뿐이고 대가가 작은 것은 에이전트가 정하고, 단계를 닫기 전에 "제가 정한 것"으로 한 번에 보여 확인받는다. 질문은 막으려는 피해부터 쓴다([asking.md](core/references/asking.md)).
+- 추천이 하나뿐이고 대가가 작은 것은 에이전트가 정하고, 단계를 닫기 전에 "제가 정한 것"으로 한 번에 보여 확인받는다. 정함마다 근거를 문서 인용으로 남기고, 돈·데이터에 닿는 정함은 다음 검사에서 결정 검사관이 이유를 모른 채 다시 대조한다. 질문은 막으려는 피해부터 정해진 틀로 쓴다([asking.md](core/references/asking.md)).
 - 일어날 법한 상황만 묻는다. "사람은 이 시스템의 화면·API로만 행동한다" 같은 환경 전제를 깨야 생기는 상황은 묻지 않고 `운영 정책에 맡김(전제 N)`으로 한 줄 남긴다([premises.md](core/references/premises.md)).
 - 작업을 커밋 하나 크기의 step으로 나누고, step마다 통과 기준(Acceptance Criteria, AC)으로 적은 명령을 실행해 통과했는지 정한다.
 - 구현한 에이전트와 검토하는 에이전트가 다르다.
@@ -309,7 +309,7 @@ docs 저장소는 `/.spec-harness/run/`과 `features/*/workflow-checklist.json`�
 | --- | --- |
 | `skills/` | run · feature · implement · adr-lint · retro · guide · update |
 | `workflows/execute.js` | 실행 워크플로 |
-| `agents/` | 검사관 6 (`analyzer-*`), 기능 spec 검사관 4 (`feature-analyzer-*`), 문장 다듬기 (`doc-polisher`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
+| `agents/` | 검사관 6 (`analyzer-*`), 기능 spec 검사관 4 (`feature-analyzer-*`), 문장 다듬기 (`doc-polisher`), 결정 검사관 (`decision-checker`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
 | `methodologies/` | 켜서 쓰는 방법론 (`ddd`, `bdd`) |
 | `hooks/` | 실행 로그 기록, Archive 전 머지 확인, 진행 띠와 진행 패널 (`mods-display.tsx`) |
 | `tests/` | 진행 띠와 진행 패널 테스트 (`claude plugin test .`) |
