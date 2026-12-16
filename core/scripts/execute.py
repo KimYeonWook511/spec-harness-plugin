@@ -921,8 +921,23 @@ def cmd_lint_steps(args) -> int:
     return 0
 
 
+def _parse_time(value) -> datetime | None:
+    try:
+        parsed = datetime.fromisoformat(str(value))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=_KST)
+
+
+def decided_confirmed(disposition: dict) -> bool:
+    """에이전트가 정한 처리를 사용자가 정한 뒤에 확인했는가."""
+    decided_at = _parse_time(disposition.get("decided_at"))
+    confirmed_at = _parse_time(disposition.get("confirmed_at"))
+    return bool(decided_at and confirmed_at and confirmed_at >= decided_at)
+
+
 def unresolved_critical(findings: list) -> list[dict]:
-    """근거를 적은 반려가 아닌 CRITICAL. `fixed`는 의사일 뿐이라 해소로 치지 않는다."""
+    """근거를 적은 반려나 사용자가 확인한 정함이 아닌 CRITICAL. `fixed`는 의사일 뿐이라 해소로 치지 않는다."""
     unresolved = []
     for finding in findings:
         if not isinstance(finding, dict) or finding.get("severity") != "CRITICAL":
@@ -930,10 +945,24 @@ def unresolved_critical(findings: list) -> list[dict]:
         disposition = finding.get("disposition")
         kind = disposition.get("kind") if isinstance(disposition, dict) else None
         reason = str(disposition.get("reason") or "").strip() if isinstance(disposition, dict) else ""
-        if kind != "rejected" or not reason:
+        if kind not in ("rejected", "decided") or not reason:
             unresolved.append({"id": finding.get("id"), "summary": finding.get("summary"),
                                "disposition": kind})
     return unresolved
+
+
+def decided_findings(result: dict) -> list[dict]:
+    """이번 회차와 지난 회차의 `decided` 발견. 고쳐서 사라진 것도 사용자가 봐야 한다."""
+    rounds = [result.get("findings") or []]
+    rounds += [r.get("findings") or [] for r in result.get("previous_rounds") or [] if isinstance(r, dict)]
+    return [f for findings in rounds for f in findings
+            if isinstance(f, dict) and isinstance(f.get("disposition"), dict)
+            and f["disposition"].get("kind") == "decided"]
+
+
+def unconfirmed_decided(result: dict) -> list[dict]:
+    return [{"id": f.get("id"), "summary": f.get("summary")}
+            for f in decided_findings(result) if not decided_confirmed(f["disposition"])]
 
 
 def cmd_start_review(args) -> int:
@@ -993,7 +1022,7 @@ def inspection_check(spec_dir: Path, checklist: dict, stage: str, result_path: P
 def cmd_close_analyze(args) -> int:
     """Analyze(7)를 닫는다.
 
-    CRITICAL은 **근거를 적은 반려만** 통과한다. `fixed`(고치기로 했다)는 의사일 뿐이라 막는다 —
+    CRITICAL은 **근거를 적은 반려나, 사용자가 확인한 정함만** 통과한다. `fixed`(고치기로 했다)는 의사일 뿐이라 막는다 —
     실제로 해소됐는지는 다시 분석해 그 발견이 사라지는 것으로만 확인된다.
     닫으면서 그 시점 문서의 fingerprint를 남겨, 이후 문서가 바뀌면 preflight가 낡은 분석을 잡는다.
     """
@@ -1024,9 +1053,15 @@ def cmd_close_analyze(args) -> int:
 
     unresolved = unresolved_critical(findings)
     if unresolved:
-        emit({"ok": False, "error": "CRITICAL이 남아 Analyze를 닫을 수 없다. 근거를 적은 반려만 통과한다.",
+        emit({"ok": False, "error": "CRITICAL이 남아 Analyze를 닫을 수 없다. 근거를 적은 반려나 정함만 통과한다.",
               "hint": "고쳤다면 다시 분석해 그 발견이 사라진 것을 확인하라.",
               "unresolved": unresolved})
+        return 1
+    unconfirmed = unconfirmed_decided(analysis)
+    if unconfirmed:
+        emit({"ok": False, "error": "사용자가 확인하지 않은 정함이 있어 Analyze를 닫을 수 없다.",
+              "hint": "\"제가 정한 것\" 목록을 보이고 이의가 없으면 confirm-decided를 실행하라.",
+              "unconfirmed": unconfirmed})
         return 1
 
     stage_set, review = analysis_review(spec_dir)
@@ -1175,10 +1210,42 @@ def incomplete_before(checklist: dict, stage_set: dict, title: str) -> list[str]
     return [t for t in titles[:titles.index(title)] if status.get(t) != "completed"]
 
 
+def cmd_confirm_decided(args) -> int:
+    """사용자가 "제가 정한 것" 목록에 이의가 없다고 답한 뒤, 모든 정함에 확인 시각을 한 번에 남긴다."""
+    spec_dir = Path(args.spec_dir).resolve()
+    _, stage_set, err = load_spec_checklist(spec_dir)
+    if err:
+        emit({"ok": False, "error": err})
+        return 1
+    review = stage_set.get("reviews", {}).get(args.stage)
+    if review is None:
+        emit({"ok": False, "error": f"'{args.stage}'는 이 workflow의 검사 단계가 아니다.",
+              "reviews": sorted(stage_set.get("reviews", {}))})
+        return 1
+    result_path = spec_dir / review["file"]
+    if not result_path.exists():
+        emit({"ok": False, "error": f"{review['file']}이 없다."})
+        return 1
+    result = read_json(result_path)
+    decided = decided_findings(result)
+    missing = [f.get("id") for f in decided
+               if not _parse_time(f["disposition"].get("decided_at"))
+               or not str(f["disposition"].get("reason") or "").strip()]
+    if missing:
+        emit({"ok": False, "error": "정한 시각(decided_at)이나 근거(reason)가 없는 정함이 있다.", "ids": missing})
+        return 1
+    now = stamp()
+    for finding in decided:
+        finding["disposition"]["confirmed_at"] = now
+    write_json(result_path, result)
+    emit({"ok": True, "stage": args.stage, "confirmed": [f.get("id") for f in decided], "confirmed_at": now})
+    return 0
+
+
 def cmd_close_review(args) -> int:
     """검사 단계를 닫는다. 검사 정의(결과 파일·판정 대상 문서·앞 검사 이후 바뀌면 안 되는 문서)는 stages.json에 있다.
 
-    CRITICAL은 근거를 적은 반려만 통과한다. 닫으면서 판정 대상 문서의 지문을 결과 파일에 남긴다.
+    CRITICAL은 근거를 적은 반려나 사용자가 확인한 정함만 통과한다. 닫으면서 판정 대상 문서의 지문을 결과 파일에 남긴다.
     """
     spec_dir = Path(args.spec_dir).resolve()
     checklist, stage_set, err = load_spec_checklist(spec_dir)
@@ -1214,8 +1281,14 @@ def cmd_close_review(args) -> int:
         return 1
     unresolved = unresolved_critical(findings)
     if unresolved:
-        emit({"ok": False, "error": f"CRITICAL이 남아 '{args.stage}'를 닫을 수 없다. 근거를 적은 반려만 통과한다.",
+        emit({"ok": False, "error": f"CRITICAL이 남아 '{args.stage}'를 닫을 수 없다. 근거를 적은 반려나 정함만 통과한다.",
               "hint": "고쳤다면 다시 검사해 그 발견이 사라진 것을 확인하라.", "unresolved": unresolved})
+        return 1
+    unconfirmed = unconfirmed_decided(result)
+    if unconfirmed:
+        emit({"ok": False, "error": f"사용자가 확인하지 않은 정함이 있어 '{args.stage}'를 닫을 수 없다.",
+              "hint": "\"제가 정한 것\" 목록을 보이고 이의가 없으면 confirm-decided를 실행하라.",
+              "unconfirmed": unconfirmed})
         return 1
 
     bad = unchanged_since_problem(spec_dir, root, stage_set, review) or upstream_problem(spec_dir)
@@ -1828,6 +1901,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_review.add_argument("--stage", required=True, help="검사 단계 제목")
     p_review.add_argument("--edited", default="", help="검사 뒤 문서를 고쳤고 사용자가 확인한 경우 그 이유")
     p_review.set_defaults(func=cmd_close_review)
+
+    p_confirm = sub.add_parser("confirm-decided", help="사용자가 \"제가 정한 것\"을 확인했다고 모든 정함에 확인 시각을 남김")
+    p_confirm.add_argument("spec_dir", help="checklist가 있는 디렉터리")
+    p_confirm.add_argument("--stage", required=True, help="검사 단계 제목")
+    p_confirm.set_defaults(func=cmd_confirm_decided)
 
     p_import = sub.add_parser("import-feature", help="docs 저장소의 동결 태그에서 기능 spec을 upstream/으로 가져옴")
     p_import.add_argument("spec_dir", help="구현 spec 디렉터리")

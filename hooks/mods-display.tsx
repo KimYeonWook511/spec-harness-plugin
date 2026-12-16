@@ -110,7 +110,7 @@ function countsOf(findings: Finding[]): string {
   return parts.length ? parts.join(' · ') : '발견 없음'
 }
 
-const DISPOSITIONS: [string, string][] = [['fixed', '고침'], ['rejected', '거절'], ['deferred', '미룸']]
+const DISPOSITIONS: [string, string][] = [['fixed', '고침'], ['decided', '정함'], ['rejected', '거절'], ['deferred', '미룸']]
 
 function decisionsOf(findings: Finding[]): string {
   const parts = DISPOSITIONS
