@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-"""PreToolUse — Clarify 단계에서 질문 도구(AskUserQuestion)를 부를 때 core/references/asking.md의
+"""PreToolUse — 진행 중인 작업에서 질문 도구(AskUserQuestion)를 부를 때 core/references/asking.md의
 "질문 도구와 함께 쓸 때"를 지키는지 본다.
 
-- 질문이 둘 이상이면 거절한다.
-- 실패 질문의 칸(피해·언제·얼마나 드문가·대가)이 질문 창에 보이면 경고만 한다. 칸이 없어도
-  실패 질문인지 가릴 수 없으므로 에이전트에게 규칙을 한 번 더 알린다. 막지는 않는다.
+- Clarify에서 질문이 둘 이상이면 거절한다.
+- 실패 질문의 칸(피해·언제·얼마나 드문가·대가)이 질문 창에 보이면 경고한다. 칸이 없어도
+  내용을 보고 답할 질문인지는 가릴 수 없으므로 에이전트에게 기준을 한 번 더 알린다. 막지는 않는다.
 
 지금 단계는 진행 표시 기록(.spec-harness/run/mods-display/)에서 이 작업 공간의 것을 읽는다.
 기록이 없거나 이 작업 공간의 진행 중인 작업이 하나가 아니면 관여하지 않는다.
@@ -70,10 +70,11 @@ def main() -> int:
     questions = (payload.get("tool_input") or {}).get("questions")
     if not isinstance(questions, list) or not questions:
         return 0
-    if current_stage(Path(payload.get("cwd") or Path.cwd())) != STAGE:
+    stage = current_stage(Path(payload.get("cwd") or Path.cwd()))
+    if stage is None:
         return 0
 
-    if len(questions) > 1:
+    if stage == STAGE and len(questions) > 1:
         return emit({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
@@ -90,8 +91,8 @@ def main() -> int:
         return emit({"systemMessage": warning,
                      "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": warning}})
     return emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": (
-        "실패 질문이면 질문 도구를 쓰지 않고 그 턴의 마지막 메시지에 asking.md의 틀대로 쓴다. "
-        "짧은 선택이면 필요한 내용이 모두 질문 창 안에 있어야 한다. 도구 앞 본문은 사용자에게 요약돼 보인다.")}})
+        "도구 앞 본문은 사용자에게 요약돼 보인다. 질문 창만 읽고 답할 수 없는 질문(표·목록·인용을 보고 답할 것, "
+        "실패 질문, 제가 정한 것, 검사의 발견)이면 질문 도구를 쓰지 말고 그 턴의 마지막 메시지에 쓰고 턴을 끝낸다.")}})
 
 
 if __name__ == "__main__":
