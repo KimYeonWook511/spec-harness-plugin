@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
-"""PreToolUse — Clarify 단계에서 질문 도구(AskUserQuestion)를 부를 때 core/references/asking.md의
+"""PreToolUse — 진행 중인 작업에서 질문 도구(AskUserQuestion)를 부를 때 core/references/asking.md의
 "질문 도구와 함께 쓸 때"를 지키는지 본다.
 
-- 질문이 둘 이상이면 거절한다.
-- 실패 질문의 칸(피해·언제·얼마나 드문가·대가)이 질문 창에 보이면 경고만 한다. 칸이 없어도
-  실패 질문인지 가릴 수 없으므로 에이전트에게 규칙을 한 번 더 알린다. 막지는 않는다.
+- Clarify에서 질문이 둘 이상이면 거절한다.
+- 실패 질문의 칸(피해·언제·얼마나 드문가·대가)이 질문 창에 보이면 경고만 한다.
 
 지금 단계는 진행 표시 기록(.spec-harness/run/mods-display/)에서 이 작업 공간의 것을 읽는다.
 기록이 없거나 이 작업 공간의 진행 중인 작업이 하나가 아니면 관여하지 않는다.
@@ -70,28 +69,26 @@ def main() -> int:
     questions = (payload.get("tool_input") or {}).get("questions")
     if not isinstance(questions, list) or not questions:
         return 0
-    if current_stage(Path(payload.get("cwd") or Path.cwd())) != STAGE:
+    stage = current_stage(Path(payload.get("cwd") or Path.cwd()))
+    if stage is None:
         return 0
 
-    if len(questions) > 1:
+    if stage == STAGE and len(questions) > 1:
         return emit({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
             "permissionDecisionReason": (
                 f"Clarify에서는 질문 도구에 질문을 하나만 담는다(지금 {len(questions)}개). "
-                "하나만 묻고 답을 받은 뒤 다음을 묻는다. 실패 질문은 질문 도구 대신 "
-                "그 턴의 마지막 메시지에 asking.md의 틀대로 쓴다."),
+                "하나만 묻고 답을 받은 뒤 다음을 묻는다."),
         }})
 
     found = [f for f in FIELDS if f in question_text(questions[0])]
-    if found:
-        warning = ("실패 질문의 칸(" + "·".join(f.rstrip(":") for f in found) + ")이 질문 창에 있다. "
-                   "실패 질문은 질문 도구를 쓰지 않고 그 턴의 마지막 메시지에 asking.md의 틀대로 쓴다.")
-        return emit({"systemMessage": warning,
-                     "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": warning}})
-    return emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": (
-        "실패 질문이면 질문 도구를 쓰지 않고 그 턴의 마지막 메시지에 asking.md의 틀대로 쓴다. "
-        "짧은 선택이면 필요한 내용이 모두 질문 창 안에 있어야 한다. 도구 앞 본문은 사용자에게 요약돼 보인다.")}})
+    if not found:
+        return 0
+    warning = ("실패 질문의 칸(" + "·".join(f.rstrip(":") for f in found) + ")이 질문 창에 있다. "
+               "틀은 질문 창 밖의 메시지에 쓰고, 질문 창에는 짧은 질문과 선택지 이름만 넣는다.")
+    return emit({"systemMessage": warning,
+                 "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": warning}})
 
 
 if __name__ == "__main__":

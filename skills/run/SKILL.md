@@ -60,6 +60,7 @@ developer→reviewer→committer→recorder 서브에이전트를 돌린 뒤 fin
 
 아래 규칙은 반드시 지켜야 한다.
 
+- 사용자에게 묻는 법은 `<CORE_DIR>/references/asking.md`의 "질문 도구와 함께 쓸 때"를 따른다.
 - **위험영역은 가정하지 않는다.** 위험영역이 spec에서 미확정이면 기본값으로 메우지 않고 마커로 남겨 Clarify(3)에서 사용자와 확정한다. 위험영역 마커가 남아 있으면 Scenarios(4)로 넘어가지 않는다. Clarify는 이 마커를 질문 한도와 무관하게 끝까지 묻는다.
 - 이 skill을 사용하는 작업에서는 `phases`가 준비된 이후의 기본 구현 경로를 수동 파일 수정이 아니라 `execute.py` 실행으로 본다.
 - 사용자가 명시적으로 `execute.py`를 쓰지 말라고 하지 않은 이상, agent가 직접 구현을 시작하면 안 된다.
