@@ -8,6 +8,7 @@
 | --- | --- |
 | 검사 대상 고정 (검사관을 띄우기 직전) | `python3 "<EXEC>" start-review <F> --stage Review` |
 | 결과 파일 | `<F>/review.json` (형식은 `analysis.json`과 같다, `<CORE_DIR>/references/phase-files.md`) |
+| 정함 확인 | `python3 "<EXEC>" confirm-decided <F> --stage Review` |
 | 닫기 | `python3 "<EXEC>" close-review <F> --stage Review` |
 | 검사관 | 아래 넷. 문장 다듬기는 `analyze.md`대로 닫기 직전에 `doc-polisher`가 본다 |
 
@@ -54,7 +55,7 @@
 
 | 무엇을 찾나 | 기본 심각도 |
 | --- | --- |
-| 위험영역이 미확정으로 남았거나 임의 가정으로 메워졌다 | **CRITICAL** |
+| 틀리면 돈·데이터·권한·외부 계약이 깨지는 값이 미확정으로 남았거나 임의 가정으로 메워졌다 | **CRITICAL** |
 | 위험영역에 닿는 요구의 시나리오가 `유동`으로만 표시됐다 | **CRITICAL** |
 | 되돌릴 수 없는 결과에 진입 조건이 없다 | **CRITICAL** |
 | 금지해야 할 결과를 막는 약속이 없다 | **CRITICAL** |

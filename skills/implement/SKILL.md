@@ -56,7 +56,7 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 | Clarify(모호함 해소) | 플랫폼 위험영역 마커 0, docs 저장소에 낸 변경 요청 중 답이 없는 것 0 | 메인 에이전트 |
 | Verification(검증 매핑) | 이번 범위의 가져온 시나리오가 모두 검증에 매핑됐다 | 메인 에이전트. Design Review·Analyze가 다시 본다 |
 | Design(설계) (앱) | 계약 형태가 확정된 버전을 가져왔다 | 메인 에이전트 |
-| Design Review · Analyze | CRITICAL은 고치거나 근거를 남기고 넘긴다, 검사한 뒤 문서 불변, 가져온 기능 spec(`upstream/`) 불변 | `close-review` · `close-analyze` |
+| Design Review · Analyze | CRITICAL은 고치거나 근거를 남기고 넘기거나 사용자가 확인한 정함이다, 검사한 뒤 문서 불변, 가져온 기능 spec(`upstream/`) 불변 | `close-review` · `close-analyze` |
 | Analyze | Design Review 이후 `spec.md`·`verification.md` 불변 | `close-analyze` |
 | Execution | 가져온 기능 spec 불변, major 새 버전(구현을 다시 확인해야 하는 변경)이 없거나 나중에 반영하기로 기록했다, 가져온 뒤 분석이 낡지 않았다 | `preflight` |
 
@@ -106,7 +106,7 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 ### 3. Clarify
 
-`<CORE_DIR>/references/stages/clarify.md`를 따르되 **플랫폼 안의 모호함만** 다룬다(서버: 마이그레이션·데이터 보존, 앱: 기기에 저장하는 개인정보 등). 가져온 요구·완료 기준을 정해진 결과로 두고, 화면이 있으면 `## 정상 흐름`을 따라 거꾸로 거슬러 온다. 정상 흐름이 바뀌어야 하면 Scope로 돌아가 먼저 정한다. 묻기 전에 가져온 `spec.md`·`scenarios.md`·`contract.md`·`interview.md`에서 답을 찾는다. 있으면 인용하고 묻지 않는다. 질문 큐는 기능 spec이 구현 저장소에 맡긴 것(인터뷰 기록의 `## 구현 저장소에 맡김`, Edge Cases의 `구현 저장소의 공통 처리에 맡김` 줄)에서 출발한다. 설정의 `common_handling`이 가리키는 공통 처리 문서가 있으면, 공통 처리에 맡긴 상황과 시나리오가 정하지 않은 계약 오류를 먼저 그 문서의 유형에 대 보고 맞으면 묻지 않는다. 모호함이 가져온 요구·시나리오·계약 수준이면 멈추고, docs 저장소에 기능 변경 요청을 낸 뒤 `spec.md`의 `## docs 저장소에 낸 변경 요청`에 적고 새 버전을 기다린다. `upstream/`을 고치지 않는다.
+`<CORE_DIR>/references/stages/clarify.md`를 따르되 **플랫폼 안의 모호함만** 다룬다(서버: 마이그레이션·데이터 보존, 앱: 기기에 저장하는 개인정보 등). 가져온 요구·완료 기준을 정해진 결과로 두고, 화면이 있으면 `## 정상 흐름`을 따라 거꾸로 거슬러 온다. 정상 흐름이 바뀌어야 하면 Scope로 돌아가 먼저 정한다. 플랫폼 위험영역 마커는 `<CORE_DIR>/references/stages/specify.md`의 기준(틀리면 돈·데이터·권한·외부 계약이 깨지는가)으로 가른다. 묻기 전에 가져온 `spec.md`·`scenarios.md`·`contract.md`·`interview.md`에서 답을 찾는다. 있으면 인용하고 묻지 않는다. 질문 큐는 기능 spec이 구현 저장소에 맡긴 것(인터뷰 기록의 `## 구현 저장소에 맡김`, Edge Cases의 `구현 저장소의 공통 처리에 맡김` 줄)에서 출발한다. 설정의 `common_handling`이 가리키는 공통 처리 문서가 있으면, 공통 처리에 맡긴 상황과 시나리오가 정하지 않은 계약 오류를 먼저 그 문서의 유형에 대 보고 맞으면 묻지 않는다. 모호함이 가져온 요구·시나리오·계약 수준이면 멈추고, docs 저장소에 기능 변경 요청을 낸 뒤 `spec.md`의 `## docs 저장소에 낸 변경 요청`에 적고 새 버전을 기다린다. `upstream/`을 고치지 않는다.
 
 ### 4. Verification
 
@@ -123,7 +123,7 @@ ID: 가져온 것은 그대로(`F01-FR-003`, `F01-SCN-012`), 이 플랫폼에서
 
 ### 6. Design Review
 
-`<CORE_DIR>/references/stages/analyze.md`의 회차부터 다시 검사까지와 `<CORE_DIR>/references/stages/polish.md`(문장 다듬기)를 따른다. 결과 파일은 `<S>/review-design.json`, 검사 대상 고정은 `start-review <S> --stage "Design Review"`, 닫기는 `close-review <S> --stage "Design Review"`다. 검사관에게 넘기는 검사 범위는 `<SKILL_DIR>/references/design-review.md`에 있다.
+`<CORE_DIR>/references/stages/analyze.md`의 회차부터 다시 검사까지와 `<CORE_DIR>/references/stages/polish.md`(문장 다듬기)를 따른다. 결과 파일은 `<S>/review-design.json`, 검사 대상 고정은 `start-review <S> --stage "Design Review"`, 정함 확인은 `confirm-decided <S> --stage "Design Review"`, 닫기는 `close-review <S> --stage "Design Review"`다. 검사관에게 넘기는 검사 범위는 `<SKILL_DIR>/references/design-review.md`에 있다.
 
 ### 7. Steps
 
