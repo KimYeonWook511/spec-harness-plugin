@@ -3,7 +3,7 @@
 명세를 먼저 확정하고, 확정된 명세대로 구현하게 하는 Claude Code 플러그인.
 
 - 먼저 사용자가 원하는 것을 찾고, 그다음 정해진 결과에서 거꾸로 거슬러 오며 세부를 채운다.
-- 틀리면 데이터·돈·권한이 깨지는 값(위험영역)은 추측으로 채우지 않고 사용자에게 묻는다.
+- 틀리면 데이터·돈·권한이 깨지는 값(위험영역)은 추측으로 채우지 않는다. 근거를 인용할 수 없으면 사용자에게 묻는다.
 - 추천이 하나뿐이고 대가가 작은 것은 에이전트가 정하고, 단계를 닫기 전에 "제가 정한 것"으로 한 번에 보여 확인받는다. 정함마다 근거를 문서 인용으로 남기고, 돈·데이터에 닿는 정함은 다음 검사에서 결정 검사관이 이유를 모른 채 다시 대조한다. 질문은 막으려는 피해부터 정해진 틀로 쓴다([asking.md](core/references/asking.md)).
 - 일어날 법한 상황만 묻는다. "사람은 이 시스템의 화면·API로만 행동한다" 같은 환경 전제를 깨야 생기는 상황은 묻지 않고 `운영 정책에 맡김(전제 N)`으로 한 줄 남긴다([premises.md](core/references/premises.md)).
 - 작업을 커밋 하나 크기의 step으로 나누고, step마다 통과 기준(Acceptance Criteria, AC)으로 적은 명령을 실행해 통과했는지 정한다.
@@ -39,7 +39,7 @@ flowchart TD
     S5 --> FZ{{"동결<br>요구 · 불변 시나리오"}}
     FZ --> S6["6 Steps<br>step 분해 · AC"]
     S6 --> S7["7 Analyze<br>검사관 여섯"]
-    S7 --> G{{"close-analyze<br>CRITICAL 처리 · step 형식"}}
+    S7 --> G{{"close-analyze<br>CRITICAL 처리 · 정함 확인 · step 형식"}}
     G --> S8["8 Execution<br>step마다 구현 → 검토 → 커밋"]
     S8 --> S9["9 Root Sync<br>루트 문서 반영 · PR 열기"]
     S9 --> S10["10 PR Review<br>사람이 검토"]
@@ -79,7 +79,7 @@ flowchart TD
 | Clarify | 위험영역 가운데 정하지 않은 것이 없다 | 에이전트 |
 | Scenarios | 요구와 완료 기준마다 확인 방법이 있다 | 에이전트 |
 | Design | 설계가 저장소 규칙을 지킨다. 동결해도 되는지 답했다 | 에이전트, 사용자 |
-| Analyze | 가장 심각한 발견(CRITICAL)이 사라졌거나, 이유를 남기고 그대로 두기로 했거나, 에이전트가 정한 것을 사용자가 확인했다. 작성한 문서를 검토했다 | 검사관과 스크립트, 사용자 |
+| Analyze | 가장 심각한 발견(CRITICAL)이 사라졌거나, 이유를 남기고 그대로 두기로 했거나, 에이전트가 정한 것을 사용자가 확인했다. 돈·데이터에 닿는 정함은 결정 검사를 통과했다. 작성한 문서를 검토했다 | 검사관과 스크립트, 사용자 |
 | Execution 시작 | 앞 단계가 모두 끝났고 검사한 뒤 문서를 고치지 않았다. 실행을 승인했다 | 스크립트, 사용자 |
 | step마다 | AC를 통과하고 reviewer가 승인했다. 3번 안에 끝났다 | 실행 워크플로 |
 | Root Sync | 이 작업이 바꾼 옛 ADR을 처리했다 | 스크립트 |
@@ -102,6 +102,8 @@ flowchart TD
 고친 뒤에는 그 발견을 낸 검사관이 고친 곳만 다시 본다. 첫 회차 뒤 고친 것이 있으면 닫기 전에 새 검사관 여섯이 전체를 한 번 더 보고, 이때는 CRITICAL·HIGH만 올린다. MEDIUM·LOW만 남으면 멈추고 기록만 남길지 묻는다. 회차와 끝내는 기준은 [analyze.md](core/references/stages/analyze.md)에 있다.
 
 문구는 검사관이 보지 않는다. 닫기 직전에 [doc-polisher](agents/doc-polisher.md)가 `CLAUDE.md`의 문서 작성 규칙으로 문장을 한 번 보고 고칠 곳을 보고한다. 사용자가 고른 것만 고치고 다시 검사하지 않는다([문장 다듬기](core/references/stages/polish.md)).
+
+에이전트가 묻지 않고 정한 것 가운데 돈·데이터에 닿는 것은 [decision-checker](agents/decision-checker.md)가 정한 이유를 모른 채 시나리오·계약·외부 서비스 문서·바깥 제한과 다시 대조한다. 어긋남이 없어야 닫힌다([결정 검사](core/references/stages/analyze.md#결정-검사)).
 
 feature의 Review와 implement의 Design Review도 같은 방식으로 돈다. 무엇을 찾고 얼마나 심각하게 볼지는 각 단계 문서가 정한다.
 
