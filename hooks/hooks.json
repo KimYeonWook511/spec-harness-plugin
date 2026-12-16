@@ -12,6 +12,15 @@
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/core/scripts/hooks/block_early_merge.py\""
           }
         ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/core/scripts/hooks/check_question.py\""
+          }
+        ]
       }
     ],
     "PostToolUse": [
