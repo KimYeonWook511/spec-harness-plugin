@@ -313,5 +313,5 @@ docs 저장소는 `/.spec-harness/run/`과 `features/*/workflow-checklist.json`�
 | `workflows/execute.js` | 실행 워크플로 |
 | `agents/` | 검사관 6 (`analyzer-*`), 기능 spec 검사관 4 (`feature-analyzer-*`), 문장 다듬기 (`doc-polisher`), 결정 검사관 (`decision-checker`), 실행 에이전트 5 (`developer` · `reviewer` · `committer` · `recorder` · `finalizer`), `domain-expert` |
 | `methodologies/` | 켜서 쓰는 방법론 (`ddd`, `bdd`) |
-| `hooks/` | 실행 로그 기록, Archive 전 머지 확인, 진행 띠와 진행 패널 (`mods-display.tsx`) |
+| `hooks/` | 실행 로그 기록, Archive 전 머지 확인, Clarify 질문 형식 확인, 진행 띠와 진행 패널 (`mods-display.tsx`) |
 | `tests/` | 진행 띠와 진행 패널 테스트 (`claude plugin test .`) |

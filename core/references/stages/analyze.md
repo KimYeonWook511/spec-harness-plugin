@@ -139,7 +139,7 @@ python3 "<EXEC>" start-review <SPEC_ROOT>/<spec-name> --stage Analyze
 
 ## 항목별 처리
 
-`<CORE_DIR>/references/asking.md`의 "묻기 전에"를 만족하는 항목은 묻지 않고 정한다. 나머지 CRITICAL과 HIGH를 `AskUserQuestion`으로 처리한다(한 호출에 최대 4개씩 묶는다). 각 항목은 요약이 아니라 `<CORE_DIR>/references/asking.md`의 틀로, 근거 위치와 함께 보여 준다. MEDIUM·LOW는 한 묶음으로 보여 준 뒤 "기록만 남긴다(추천) / 고친다"를 한 번에 묻는다. 고치면 이어 보기가 한 번 더 든다고 함께 알린다.
+`<CORE_DIR>/references/asking.md`의 "묻기 전에"를 만족하는 항목은 묻지 않고 정한다. 나머지 CRITICAL과 HIGH는 한 항목씩 묻는다. 각 항목은 요약이 아니라 `<CORE_DIR>/references/asking.md`의 틀로, 근거 위치와 함께, 그 문서의 "질문 도구와 함께 쓸 때"대로 그 턴의 마지막 메시지에 쓴다. 질문 도구의 여러 질문 칸에 묶지 않는다. 실패 질문이 아니어도 같다. 내기 직전에 그 절의 확인 순서(결정권 → 틀 → 하나)를 거친다. MEDIUM·LOW는 항목마다 한 줄씩 질문 창 안에 넣고 "기록만 남긴다(추천) / 고친다"를 한 번에 묻는다. 고치면 이어 보기가 한 번 더 든다고 함께 알린다.
 
 | 선택 | 기록 | 뜻 |
 | --- | --- | --- |
