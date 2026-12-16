@@ -197,9 +197,27 @@ Analyze(7)의 검사관 여섯이 낸 JSON 블록을 메인이 모아 spec 레�
 필드 규칙:
 - `severity`는 `reported_by` 중 **가장 높은 값**이다. 낮춰 적으면 게이트가 열린다.
 - `reported_by`의 심각도가 엇갈리면 그것이 검사관 간 이견이다. 합치면서 지우지 않는다.
-- `disposition`은 항목별 처리 결과다. `null`(미처리) / `{"kind":"fixed","decision":"..."}`(사용자가 정한 방향과 이유) / `{"kind":"rejected","reason":"..."}` / `{"kind":"decided","decision":"...","reason":"...","decided_at":"...","confirmed_at":"..."}`(에이전트가 정함, `confirmed_at`은 `confirm-decided`가 쓴다) / `{"kind":"deferred"}`(기록만, MEDIUM·LOW).
+- `disposition`은 항목별 처리 결과다. `null`(미처리) / `{"kind":"fixed","decision":"..."}`(사용자가 정한 방향과 이유) / `{"kind":"rejected","reason":"..."}` / `{"kind":"decided",...}`(에이전트가 정함, 칸은 아래 `decided`) / `{"kind":"deferred"}`(기록만, MEDIUM·LOW).
 - `previous_rounds`는 다시 검사하기 전에 옮겨 둔 이전 회차들이다(`[{round, kind, findings}]`, `kind`는 `첫 회차`·`이어 보기`·`닫기 전`). 닫기 명령은 `findings`만 본다.
-  **CRITICAL은 `reason`이 있는 `rejected`나 `decided`만 `close-analyze`를 통과한다.** `decided`는 심각도와 상관없이 `confirmed_at`이 `decided_at`보다 늦어야 통과한다. 지난 회차의 `decided`도 본다.
+  **CRITICAL은 `reason`이 있는 `rejected`나 `decided`만 `close-analyze`를 통과한다.** `decided`는 심각도와 상관없이 아래를 모두 만족해야 통과한다. 지난 회차의 것과 `clarify_decisions`도 본다.
+- `decided`의 칸:
+
+  ```json
+  {
+    "kind": "decided", "decision": "...", "reason": "...",
+    "evidence": [{"source": "upstream/contract.md:42", "quote": "..."}, {"source": "https://...", "quote": "..."}],
+    "relies_on": ["다시 지급 한 번은 외부 서비스를 한 번만 부른다"],
+    "money_data": true,
+    "challenge": {"verdict": "passed", "found": [], "at": "..."},
+    "decided_at": "...", "rechecked_at": "...", "confirmed_at": "..."
+  }
+  ```
+
+  - `evidence`는 하나 이상이다. `source`가 파일이면 `경로:줄`이고 경로는 spec 폴더나 저장소 루트 기준이다. 닫기 명령은 줄 번호는 보지 않고 `quote`가 그 파일 안에 있는지만 본다(공백 차이는 무시). URL이면 `quote`가 있는지만 본다.
+  - `relies_on`은 하나 이상이다. `rechecked_at`은 닫기 전에 기대는 사실을 최종 문서와 다시 대조한 시각이고, 그 단계의 마지막 `start-review`보다 늦어야 한다.
+  - `money_data`가 `true`면 `challenge.verdict`가 `passed`이고 `challenge.at`이 `decided_at`보다 늦어야 한다(`stages/analyze.md`의 "결정 검사").
+  - `confirmed_at`은 `confirm-decided`가 쓰고 `decided_at`보다 늦어야 한다.
+- `clarify_decisions`는 앞 단계 Clarify가 정한 것 가운데 돈·데이터인 것을 첫 회차에 옮긴 목록이다(`[{id, summary, disposition}]`, `disposition`은 위 `decided`).
 - `carried_disposition`은 이전 분석에서 근거와 함께 반려된 항목을 다시 발견했을 때 그 근거를 옮긴 것이다.
 - `fingerprint`는 `close-analyze`가 쓴다 — 검사 대상 문서(`spec.md`·`plan.md`·`scenarios.md`·설계 md·`step<N>.md`)의 문서 해시. 진행 상태 파일은 넣지 않는다(실행 중 바뀐다).
 - `coverage`는 추적성 검사관만 채운다.

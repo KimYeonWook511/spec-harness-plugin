@@ -952,8 +952,8 @@ def unresolved_critical(findings: list) -> list[dict]:
 
 
 def decided_findings(result: dict) -> list[dict]:
-    """이번 회차와 지난 회차의 `decided` 발견. 고쳐서 사라진 것도 사용자가 봐야 한다."""
-    rounds = [result.get("findings") or []]
+    """이번 회차·지난 회차·Clarify에서 넘어온 `decided`. 고쳐서 사라진 것도 사용자가 봐야 한다."""
+    rounds = [result.get("findings") or [], result.get("clarify_decisions") or []]
     rounds += [r.get("findings") or [] for r in result.get("previous_rounds") or [] if isinstance(r, dict)]
     return [f for findings in rounds for f in findings
             if isinstance(f, dict) and isinstance(f.get("disposition"), dict)
@@ -963,6 +963,70 @@ def decided_findings(result: dict) -> list[dict]:
 def unconfirmed_decided(result: dict) -> list[dict]:
     return [{"id": f.get("id"), "summary": f.get("summary")}
             for f in decided_findings(result) if not decided_confirmed(f["disposition"])]
+
+
+_URL_RE = re.compile(r"^https?://")
+_LINE_SUFFIX_RE = re.compile(r":\d+(?:-\d+)?$")
+
+
+def _squash(text) -> str:
+    return " ".join(str(text).split())
+
+
+def evidence_problems(spec_dir: Path, root: Path, evidence) -> list[str]:
+    """근거마다 출처와 인용이 있고, 파일이면 인용문이 그 파일 안에 있는지. 줄 번호는 바뀔 수 있어 보지 않는다."""
+    if not isinstance(evidence, list) or not evidence:
+        return ["근거(evidence)가 없다"]
+    problems = []
+    for item in evidence:
+        source = str(item.get("source") or "").strip() if isinstance(item, dict) else ""
+        quote = _squash(item.get("quote") or "") if isinstance(item, dict) else ""
+        if not source or not quote:
+            problems.append(f"출처나 인용이 빠진 근거: {item!r}")
+            continue
+        if _URL_RE.match(source):
+            continue
+        rel = Path(_LINE_SUFFIX_RE.sub("", source))
+        candidates = [rel] if rel.is_absolute() else [spec_dir / rel, root / rel]
+        path = next((c for c in candidates if c.is_file()), None)
+        if path is None:
+            problems.append(f"근거 파일이 없다: {source}")
+        elif quote not in _squash(path.read_text(encoding="utf-8", errors="replace")):
+            problems.append(f"인용문이 {source}에 없다")
+    return problems
+
+
+def decision_problems(spec_dir: Path, result: dict, recheck_after: datetime | None = None,
+                      need_recheck: bool = False) -> list[dict]:
+    """정함마다 근거 인용·기대는 사실·돈·데이터 여부·결정 검사, 필요하면 마지막 고정 뒤의 다시 대조를 본다."""
+    root = git_toplevel(spec_dir) or spec_dir
+    out = []
+    for finding in decided_findings(result):
+        d = finding["disposition"]
+        decided_at = _parse_time(d.get("decided_at"))
+        issues = [] if decided_at else ["정한 시각(decided_at)이 없다"]
+        if not str(d.get("reason") or "").strip():
+            issues.append("이유(reason)가 없다")
+        issues += evidence_problems(spec_dir, root, d.get("evidence"))
+        relies = d.get("relies_on")
+        if not isinstance(relies, list) or not any(str(r).strip() for r in relies):
+            issues.append("기대는 사실(relies_on)이 없다")
+        money = d.get("money_data")
+        if not isinstance(money, bool):
+            issues.append("돈·데이터 여부(money_data)가 없다")
+        elif money:
+            challenge = d.get("challenge") if isinstance(d.get("challenge"), dict) else {}
+            at = _parse_time(challenge.get("at"))
+            if challenge.get("verdict") != "passed" or not at or not decided_at or at < decided_at:
+                issues.append("정한 뒤에 결정 검사를 통과하지 않았다")
+        if need_recheck:
+            rechecked = _parse_time(d.get("rechecked_at"))
+            floor = max([t for t in (decided_at, recheck_after) if t], default=None)
+            if not rechecked or (floor and rechecked < floor):
+                issues.append("마지막 검사 고정 뒤에 기대는 사실을 다시 대조하지 않았다(rechecked_at)")
+        if issues:
+            out.append({"id": finding.get("id"), "problems": issues})
+    return out
 
 
 def cmd_start_review(args) -> int:
@@ -1062,6 +1126,11 @@ def cmd_close_analyze(args) -> int:
         emit({"ok": False, "error": "사용자가 확인하지 않은 정함이 있어 Analyze를 닫을 수 없다.",
               "hint": "\"제가 정한 것\" 목록을 보이고 이의가 없으면 confirm-decided를 실행하라.",
               "unconfirmed": unconfirmed})
+        return 1
+    problems = decision_problems(spec_dir, analysis)
+    if problems:
+        emit({"ok": False, "error": "근거나 결정 검사가 맞지 않는 정함이 있어 Analyze를 닫을 수 없다.",
+              "decisions": problems})
         return 1
 
     stage_set, review = analysis_review(spec_dir)
@@ -1213,7 +1282,7 @@ def incomplete_before(checklist: dict, stage_set: dict, title: str) -> list[str]
 def cmd_confirm_decided(args) -> int:
     """사용자가 "제가 정한 것" 목록에 이의가 없다고 답한 뒤, 모든 정함에 확인 시각을 한 번에 남긴다."""
     spec_dir = Path(args.spec_dir).resolve()
-    _, stage_set, err = load_spec_checklist(spec_dir)
+    checklist, stage_set, err = load_spec_checklist(spec_dir)
     if err:
         emit({"ok": False, "error": err})
         return 1
@@ -1228,11 +1297,10 @@ def cmd_confirm_decided(args) -> int:
         return 1
     result = read_json(result_path)
     decided = decided_findings(result)
-    missing = [f.get("id") for f in decided
-               if not _parse_time(f["disposition"].get("decided_at"))
-               or not str(f["disposition"].get("reason") or "").strip()]
-    if missing:
-        emit({"ok": False, "error": "정한 시각(decided_at)이나 근거(reason)가 없는 정함이 있다.", "ids": missing})
+    item = next((it for it in checklist.get("items", []) if it.get("title") == args.stage), {})
+    problems = decision_problems(spec_dir, result, _parse_time(item.get("inspected_at")), need_recheck=True)
+    if problems:
+        emit({"ok": False, "error": "확인받을 수 없는 정함이 있다. 고친 뒤 목록을 다시 보여라.", "decisions": problems})
         return 1
     now = stamp()
     for finding in decided:
@@ -1289,6 +1357,11 @@ def cmd_close_review(args) -> int:
         emit({"ok": False, "error": f"사용자가 확인하지 않은 정함이 있어 '{args.stage}'를 닫을 수 없다.",
               "hint": "\"제가 정한 것\" 목록을 보이고 이의가 없으면 confirm-decided를 실행하라.",
               "unconfirmed": unconfirmed})
+        return 1
+    problems = decision_problems(spec_dir, result)
+    if problems:
+        emit({"ok": False, "error": f"근거나 결정 검사가 맞지 않는 정함이 있어 '{args.stage}'를 닫을 수 없다.",
+              "decisions": problems})
         return 1
 
     bad = unchanged_since_problem(spec_dir, root, stage_set, review) or upstream_problem(spec_dir)
