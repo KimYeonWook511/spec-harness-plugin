@@ -3,7 +3,9 @@
 명세를 먼저 확정하고, 확정된 명세대로 구현하게 하는 Claude Code 플러그인.
 
 - 먼저 사용자가 원하는 것을 찾고, 그다음 정해진 결과에서 거꾸로 거슬러 오며 세부를 채운다.
-- 틀리면 데이터·돈·권한이 깨지는 곳(위험영역)은 추측으로 채우지 않고 사용자에게 묻는다.
+- 틀리면 데이터·돈·권한이 깨지는 값(위험영역)은 추측으로 채우지 않고 사용자에게 묻는다.
+- 추천이 하나뿐이고 대가가 작은 것은 에이전트가 정하고, 단계를 닫기 전에 "제가 정한 것"으로 한 번에 보여 확인받는다. 질문은 막으려는 피해부터 쓴다([asking.md](core/references/asking.md)).
+- 일어날 법한 상황만 묻는다. "사람은 이 시스템의 화면·API로만 행동한다" 같은 환경 전제를 깨야 생기는 상황은 묻지 않고 `운영 정책에 맡김(전제 N)`으로 한 줄 남긴다([premises.md](core/references/premises.md)).
 - 작업을 커밋 하나 크기의 step으로 나누고, step마다 통과 기준(Acceptance Criteria, AC)으로 적은 명령을 실행해 통과했는지 정한다.
 - 구현한 에이전트와 검토하는 에이전트가 다르다.
 
@@ -51,9 +53,9 @@ flowchart TD
 
 | 묶음 | 단계 | 하는 일 |
 | --- | --- | --- |
-| 명세 | [1 Interview](core/references/stages/interview.md) | 기존 코드·문서를 읽고, 가능성을 넓혀 보며 사용자가 원하는 것을 찾는다 |
+| 명세 | [1 Interview](core/references/stages/interview.md) | 기존 코드·문서를 읽고, 가능성을 넓혀 보며 사용자가 원하는 것을 찾는다. 끝에 환경 전제를 한 번 확인한다 |
 | | [2 Specify](core/references/stages/specify.md) | 작업 공간을 만들고 찾은 것을 `spec.md`에 요구와 완료 기준으로 쓴다 |
-| | [3 Clarify](core/references/stages/clarify.md) | 정해진 결과에서 거꾸로 거슬러 오며 세부와 예외를 사용자와 정한다 |
+| | [3 Clarify](core/references/stages/clarify.md) | 정해진 결과에서 거꾸로 거슬러 오며 세부와 예외를 사용자와 정한다. 누가·무엇이 그 상황을 만드는지 짚을 수 있는 것만 묻는다 |
 | | [4 Scenarios](core/references/stages/scenarios.md) | 요구마다 어떻게 확인할지 정한다 |
 | | [5 Design](core/references/stages/design.md) | 설계 문서와 phase(한 번에 통합하고 검증할 단위)를 정한다. 여기서 요구와 꼭 지킬 시나리오(`불변`)를 고정한다(동결) |
 | 변환·검증 | [6 Steps](core/references/stages/steps.md) | step으로 나누고 step마다 AC를 쓴다 |
@@ -77,7 +79,7 @@ flowchart TD
 | Clarify | 위험영역 가운데 정하지 않은 것이 없다 | 에이전트 |
 | Scenarios | 요구와 완료 기준마다 확인 방법이 있다 | 에이전트 |
 | Design | 설계가 저장소 규칙을 지킨다. 동결해도 되는지 답했다 | 에이전트, 사용자 |
-| Analyze | 가장 심각한 발견(CRITICAL)이 사라졌거나, 이유를 남기고 그대로 두기로 했다. 작성한 문서를 검토했다 | 검사관과 스크립트, 사용자 |
+| Analyze | 가장 심각한 발견(CRITICAL)이 사라졌거나, 이유를 남기고 그대로 두기로 했거나, 에이전트가 정한 것을 사용자가 확인했다. 작성한 문서를 검토했다 | 검사관과 스크립트, 사용자 |
 | Execution 시작 | 앞 단계가 모두 끝났고 검사한 뒤 문서를 고치지 않았다. 실행을 승인했다 | 스크립트, 사용자 |
 | step마다 | AC를 통과하고 reviewer가 승인했다. 3번 안에 끝났다 | 실행 워크플로 |
 | Root Sync | 이 작업이 바꾼 옛 ADR을 처리했다 | 스크립트 |
@@ -258,6 +260,7 @@ claude plugin marketplace add KimYeonWook511/spec-harness-plugin --scope project
 | `feature_root` | docs 저장소의 기능 spec 폴더 위치 (기본 `features`) |
 | `common_handling` | implement용. 상황 유형별로 한 번 정해 두고 여러 기능에 함께 쓰는 처리(예: 서버 오류면 안내하고 다시 시도하게 한다)를 적은 문서. Clarify와 Design Review가 이것을 기준으로 본다 |
 | `upstream` | implement용. 구현을 다시 확인하지 않아도 되는 새 버전(minor)이 docs 저장소에 있을 때 `on_newer_compatible`이 `warn`(기본)이면 알리고 `block`이면 실행을 막는다 |
+| `premises` | 기본 환경 전제에 이 저장소가 더하거나 바꾸는 문장 목록(예: `"외부 서비스의 관리 화면에서 사람이 직접 바꾸는 것도 고려한다"`). 기본 전제는 [premises.md](core/references/premises.md)에 있다 |
 | `methodologies` | 켤 방법론. `ddd`(도메인 규칙을 어디 둘지), `bdd`(시나리오를 검증 단위로) |
 | `workspace` | `mode`(`worktree` 기본 · `branch`), `base_ref`(기본은 저장소 기본 브랜치), `branch_pattern`·`worktree_pattern`(`<type>`·`<name>` 치환), `types`(허용할 작업 종류). `types`가 비어 있고 최근 브랜치에도 정해진 형태가 없으면 feature·implement는 `feature/F01-v1-<작업 제목>`으로 짓는다 |
 | `merge.agent` | Archive 전에 에이전트가 머지하려 할 때: `ask`(기본) · `archive`(막음) · `deny`(모든 머지 막음) |
