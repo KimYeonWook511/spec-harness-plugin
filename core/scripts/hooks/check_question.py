@@ -5,8 +5,7 @@ from __future__ import annotations
 "질문 도구와 함께 쓸 때"를 지키는지 본다.
 
 - Clarify에서 질문이 둘 이상이면 거절한다.
-- 실패 질문의 칸(피해·언제·얼마나 드문가·대가)이 질문 창에 보이면 경고한다. 칸이 없어도
-  보고와 설명을 먼저 썼는지는 훅이 볼 수 없으므로 에이전트에게 기준을 한 번 더 알린다. 막지는 않는다.
+- 실패 질문의 칸(피해·언제·얼마나 드문가·대가)이 질문 창에 보이면 경고만 한다.
 
 지금 단계는 진행 표시 기록(.spec-harness/run/mods-display/)에서 이 작업 공간의 것을 읽는다.
 기록이 없거나 이 작업 공간의 진행 중인 작업이 하나가 아니면 관여하지 않는다.
@@ -84,14 +83,12 @@ def main() -> int:
         }})
 
     found = [f for f in FIELDS if f in question_text(questions[0])]
-    if found:
-        warning = ("실패 질문의 칸(" + "·".join(f.rstrip(":") for f in found) + ")이 질문 창에 있다. "
-                   "틀은 질문 창 밖의 메시지에 쓰고, 질문 창에는 짧은 질문과 선택지 이름만 넣는다.")
-        return emit({"systemMessage": warning,
-                     "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": warning}})
-    return emit({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": (
-        "보고와 설명(실패 질문의 틀, 제가 정한 것의 네 칸, 검사의 발견)을 질문 창 밖의 메시지에 다 쓴 뒤에 "
-        "질문 창을 띄운다. 빠뜨렸으면 답을 받은 뒤 그 내용을 쓰고 다시 묻는다.")}})
+    if not found:
+        return 0
+    warning = ("실패 질문의 칸(" + "·".join(f.rstrip(":") for f in found) + ")이 질문 창에 있다. "
+               "틀은 질문 창 밖의 메시지에 쓰고, 질문 창에는 짧은 질문과 선택지 이름만 넣는다.")
+    return emit({"systemMessage": warning,
+                 "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": warning}})
 
 
 if __name__ == "__main__":
