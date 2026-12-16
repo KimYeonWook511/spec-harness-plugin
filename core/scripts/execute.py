@@ -14,7 +14,7 @@ JavaScript workflow(spec-harness:execute)로 옮겨갔고, execute.py는 **workf
   record-step     phase index.json에 step.status/summary/completed_at과 시도 이력(runs) 기록 (recorder agent 전용)
   reset-step      blocked/error step을 pending으로 되돌림 (사람이 원인을 고친 뒤 재개용)
   init-checklist  stages.json의 단계 정의로 spec 레벨 checklist 생성 (Specify에서 한 번)
-  mods-display    작업이 지금 어느 단계에서 무엇을 하는지 .spec-harness/run/mods-display/<work>.json에 기록 (화면용, 게이트 아님)
+  mods-display    작업이 지금 어느 단계에서 무엇을 하는지 .spec-harness/run/mods-display/<work>.json에 기록하고, 끝나지 않은 앞 작성 단계를 completed로 둠
   set-stage       spec 레벨 checklist의 실행 묶음 Stage 상태 갱신 (Execution·Root Sync·PR Review·Archive — preflight·finalize는 안 건드림)
   finalize        phase 닫기: 이 phase의 completed_at·spec index 동기화(워킹트리) + 선택적 push (finalizer agent 전용)
   export-history  phase index·ac-output의 실행 기록을 execution-history.json으로 모음 (Archive에서 _archive로 옮기기 전)
@@ -652,7 +652,8 @@ def is_finished(work: dict) -> bool:
 
 
 def cmd_mods_display(args) -> int:
-    """작업이 지금 어느 단계에서 무엇을 하는지 메인 체크아웃의 mods-display/<work>.json에 남긴다. 화면용이고 게이트가 아니다."""
+    """작업이 지금 어느 단계에서 무엇을 하는지 메인 체크아웃의 mods-display/<work>.json에 남긴다.
+    앞 작성 단계를 completed로 두므로 그 값을 읽는 게이트에 영향을 준다."""
     here = git_toplevel(Path.cwd()) or Path.cwd()
     folder = (main_checkout(here) or here) / MODS_DISPLAY_RELPATH
     name = args.rename or args.work
@@ -682,7 +683,7 @@ def cmd_mods_display(args) -> int:
         return 1
 
     spec_dir = here / instance_config.load_config(here)[SPEC_ROOT_KEYS[workflow]] / name
-    completed = complete_writing_stages(spec_dir, stage_set, args.stage)
+    completed = complete_writing_stages(spec_dir, stage_set, args.stage, args.done)
     folder.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.tmp")
     write_json(tmp, {"workflow": workflow, "skill": stage_set.get("skill", workflow), "current": args.stage,
@@ -699,18 +700,23 @@ def cmd_mods_display(args) -> int:
     return 0
 
 
-def complete_writing_stages(spec_dir: Path, stage_set: dict, stage: str) -> list[str]:
-    """다음 단계로 넘어가면 그 앞의 작성 단계를 completed로 둔다. 검사 단계와 set-stage 단계는 자기 명령이 닫는다."""
+def complete_writing_stages(spec_dir: Path, stage_set: dict, stage: str, done: bool = False) -> list[str]:
+    """다음 단계로 넘어가면 그 앞의 작성 단계를 completed로 둔다. done이면 이 단계도 둔다.
+    검사 단계와 set-stage 단계는 자기 명령이 닫는다."""
     checklist_path = spec_dir / "workflow-checklist.json"
     if not checklist_path.exists():
         return []
+    checklist = read_json(checklist_path)
     owned = set(stage_set.get("set_stage", [])) | set(stage_set.get("reviews", {}))
-    titles = [s["title"] for s in stage_set["stages"]]
-    pending = set(incomplete_before(read_json(checklist_path), stage_set, stage)) - owned
-    done = [t for t in titles if t in pending]
-    for title in done:
+    pending = set(incomplete_before(checklist, stage_set, stage))
+    if done and stage not in {it.get("title") for it in checklist.get("items", [])
+                              if isinstance(it, dict) and it.get("status") == "completed"}:
+        pending.add(stage)
+    pending -= owned
+    finished = [s["title"] for s in stage_set["stages"] if s["title"] in pending]
+    for title in finished:
         update_workflow_item(spec_dir, title, "completed")
-    return done
+    return finished
 
 
 def adr_check(spec_dir: Path, gate: bool = False) -> dict:
@@ -937,7 +943,7 @@ def decided_confirmed(disposition: dict) -> bool:
 
 
 def unresolved_critical(findings: list) -> list[dict]:
-    """근거를 적은 반려나 사용자가 확인한 정함이 아닌 CRITICAL. `fixed`는 의사일 뿐이라 해소로 치지 않는다."""
+    """근거를 적은 반려나 에이전트가 정하고 사용자가 확인한 것이 아닌 CRITICAL. `fixed`는 의사일 뿐이라 해소로 치지 않는다."""
     unresolved = []
     for finding in findings:
         if not isinstance(finding, dict) or finding.get("severity") != "CRITICAL":
@@ -998,7 +1004,7 @@ def evidence_problems(spec_dir: Path, root: Path, evidence) -> list[str]:
 
 def decision_problems(spec_dir: Path, result: dict, recheck_after: datetime | None = None,
                       need_recheck: bool = False) -> list[dict]:
-    """정함마다 근거 인용·기대는 사실·돈·데이터 여부·결정 검사, 필요하면 마지막 고정 뒤의 다시 대조를 본다."""
+    """정한 것마다 근거 인용·기대는 사실·돈·데이터 여부·결정 검사, 필요하면 마지막 고정 뒤의 다시 대조를 본다."""
     root = git_toplevel(spec_dir) or spec_dir
     out = []
     for finding in decided_findings(result):
@@ -1086,7 +1092,7 @@ def inspection_check(spec_dir: Path, checklist: dict, stage: str, result_path: P
 def cmd_close_analyze(args) -> int:
     """Analyze(7)를 닫는다.
 
-    CRITICAL은 **근거를 적은 반려나, 사용자가 확인한 정함만** 통과한다. `fixed`(고치기로 했다)는 의사일 뿐이라 막는다 —
+    CRITICAL은 **근거를 적은 반려나, 에이전트가 정하고 사용자가 확인한 것만** 통과한다. `fixed`(고치기로 했다)는 의사일 뿐이라 막는다 —
     실제로 해소됐는지는 다시 분석해 그 발견이 사라지는 것으로만 확인된다.
     닫으면서 그 시점 문서의 fingerprint를 남겨, 이후 문서가 바뀌면 preflight가 낡은 분석을 잡는다.
     """
@@ -1117,19 +1123,19 @@ def cmd_close_analyze(args) -> int:
 
     unresolved = unresolved_critical(findings)
     if unresolved:
-        emit({"ok": False, "error": "CRITICAL이 남아 Analyze를 닫을 수 없다. 근거를 적은 반려나 정함만 통과한다.",
+        emit({"ok": False, "error": "CRITICAL이 남아 Analyze를 닫을 수 없다. 근거를 적은 반려나 에이전트가 정한 것만 통과한다.",
               "hint": "고쳤다면 다시 분석해 그 발견이 사라진 것을 확인하라.",
               "unresolved": unresolved})
         return 1
     unconfirmed = unconfirmed_decided(analysis)
     if unconfirmed:
-        emit({"ok": False, "error": "사용자가 확인하지 않은 정함이 있어 Analyze를 닫을 수 없다.",
+        emit({"ok": False, "error": "에이전트가 정한 것 가운데 사용자가 확인하지 않은 것이 있어 Analyze를 닫을 수 없다.",
               "hint": "\"제가 정한 것\" 목록을 보이고 이의가 없으면 confirm-decided를 실행하라.",
               "unconfirmed": unconfirmed})
         return 1
     problems = decision_problems(spec_dir, analysis)
     if problems:
-        emit({"ok": False, "error": "근거나 결정 검사가 맞지 않는 정함이 있어 Analyze를 닫을 수 없다.",
+        emit({"ok": False, "error": "에이전트가 정한 것 가운데 근거나 결정 검사가 맞지 않는 것이 있어 Analyze를 닫을 수 없다.",
               "decisions": problems})
         return 1
 
@@ -1280,7 +1286,7 @@ def incomplete_before(checklist: dict, stage_set: dict, title: str) -> list[str]
 
 
 def cmd_confirm_decided(args) -> int:
-    """사용자가 "제가 정한 것" 목록에 이의가 없다고 답한 뒤, 모든 정함에 확인 시각을 한 번에 남긴다."""
+    """사용자가 "제가 정한 것" 목록에 이의가 없다고 답한 뒤, 정한 것 모두에 확인 시각을 한 번에 남긴다."""
     spec_dir = Path(args.spec_dir).resolve()
     checklist, stage_set, err = load_spec_checklist(spec_dir)
     if err:
@@ -1300,7 +1306,7 @@ def cmd_confirm_decided(args) -> int:
     item = next((it for it in checklist.get("items", []) if it.get("title") == args.stage), {})
     problems = decision_problems(spec_dir, result, _parse_time(item.get("inspected_at")), need_recheck=True)
     if problems:
-        emit({"ok": False, "error": "확인받을 수 없는 정함이 있다. 고친 뒤 목록을 다시 보여라.", "decisions": problems})
+        emit({"ok": False, "error": "정한 것 가운데 확인받을 수 없는 것이 있다. 고친 뒤 목록을 다시 보여라.", "decisions": problems})
         return 1
     now = stamp()
     for finding in decided:
@@ -1313,7 +1319,7 @@ def cmd_confirm_decided(args) -> int:
 def cmd_close_review(args) -> int:
     """검사 단계를 닫는다. 검사 정의(결과 파일·판정 대상 문서·앞 검사 이후 바뀌면 안 되는 문서)는 stages.json에 있다.
 
-    CRITICAL은 근거를 적은 반려나 사용자가 확인한 정함만 통과한다. 닫으면서 판정 대상 문서의 지문을 결과 파일에 남긴다.
+    CRITICAL은 근거를 적은 반려나 에이전트가 정하고 사용자가 확인한 것만 통과한다. 닫으면서 판정 대상 문서의 지문을 결과 파일에 남긴다.
     """
     spec_dir = Path(args.spec_dir).resolve()
     checklist, stage_set, err = load_spec_checklist(spec_dir)
@@ -1349,18 +1355,18 @@ def cmd_close_review(args) -> int:
         return 1
     unresolved = unresolved_critical(findings)
     if unresolved:
-        emit({"ok": False, "error": f"CRITICAL이 남아 '{args.stage}'를 닫을 수 없다. 근거를 적은 반려나 정함만 통과한다.",
+        emit({"ok": False, "error": f"CRITICAL이 남아 '{args.stage}'를 닫을 수 없다. 근거를 적은 반려나 에이전트가 정한 것만 통과한다.",
               "hint": "고쳤다면 다시 검사해 그 발견이 사라진 것을 확인하라.", "unresolved": unresolved})
         return 1
     unconfirmed = unconfirmed_decided(result)
     if unconfirmed:
-        emit({"ok": False, "error": f"사용자가 확인하지 않은 정함이 있어 '{args.stage}'를 닫을 수 없다.",
+        emit({"ok": False, "error": f"에이전트가 정한 것 가운데 사용자가 확인하지 않은 것이 있어 '{args.stage}'를 닫을 수 없다.",
               "hint": "\"제가 정한 것\" 목록을 보이고 이의가 없으면 confirm-decided를 실행하라.",
               "unconfirmed": unconfirmed})
         return 1
     problems = decision_problems(spec_dir, result)
     if problems:
-        emit({"ok": False, "error": f"근거나 결정 검사가 맞지 않는 정함이 있어 '{args.stage}'를 닫을 수 없다.",
+        emit({"ok": False, "error": f"에이전트가 정한 것 가운데 근거나 결정 검사가 맞지 않는 것이 있어 '{args.stage}'를 닫을 수 없다.",
               "decisions": problems})
         return 1
 
@@ -1943,12 +1949,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_stage.add_argument("status", choices=["pending", "in_progress", "completed"])
     p_stage.set_defaults(func=cmd_set_stage)
 
-    p_disp = sub.add_parser("mods-display", help="작업이 지금 어느 단계에서 무엇을 하는지 화면용으로 기록(게이트 아님)")
+    p_disp = sub.add_parser("mods-display", help="작업이 지금 어느 단계에서 무엇을 하는지 기록하고, 끝나지 않은 앞 작성 단계를 completed로 둠")
     p_disp.add_argument("work", help="작업 이름 (feature는 F<번호>-<slug>, implement·run은 작업 공간 이름)")
     p_disp.add_argument("stage", help="stages.json의 단계 제목")
     p_disp.add_argument("--workflow", help="stages.json의 workflow 이름. 처음 기록하는 작업에만 필요하다")
     p_disp.add_argument("--note", help="지금 하는 일 한 줄")
     p_disp.add_argument("--rename", metavar="WORK", help="임시 이름의 기록을 이 이름으로 옮긴다")
+    p_disp.add_argument("--done", action="store_true", help="이 작성 단계도 마쳤다고 completed로 둔다")
     p_disp.set_defaults(func=cmd_mods_display)
 
     p_fin = sub.add_parser("finalize", help="phase 닫기(이 phase 상태 동기화·push)")
@@ -1975,7 +1982,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_review.add_argument("--edited", default="", help="검사 뒤 문서를 고쳤고 사용자가 확인한 경우 그 이유")
     p_review.set_defaults(func=cmd_close_review)
 
-    p_confirm = sub.add_parser("confirm-decided", help="사용자가 \"제가 정한 것\"을 확인했다고 모든 정함에 확인 시각을 남김")
+    p_confirm = sub.add_parser("confirm-decided", help="사용자가 \"제가 정한 것\"을 확인했다고 정한 것 모두에 확인 시각을 남김")
     p_confirm.add_argument("spec_dir", help="checklist가 있는 디렉터리")
     p_confirm.add_argument("--stage", required=True, help="검사 단계 제목")
     p_confirm.set_defaults(func=cmd_confirm_decided)
